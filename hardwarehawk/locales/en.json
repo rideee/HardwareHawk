@@ -590,5 +590,8 @@
   "sim.banner_text": "These recommendations are for the simulated computer, not your real one:",
   "sg.gpu.cpu_will_limit": "Note: with a faster card your {cpu} becomes the limit at about {fps} FPS - that is why stronger cards add almost nothing here.",
   "sg.cpu.ok.later": "But after a graphics card upgrade it becomes the limit (about {fps} FPS).",
-  "sg.combo.body_next": "Today the graphics card limits, but a new card alone stops at your processor's limit (about {cpu_fps} FPS): {gpu} alone {gpu_gain}. With a new platform as well ({cpu}): ~{fps} → ~{new_fps} FPS."
+  "sg.combo.body_next": "Today the graphics card limits, but a new card alone stops at your processor's limit (about {cpu_fps} FPS): {gpu} alone {gpu_gain}. With a new platform as well ({cpu}): ~{fps} → ~{new_fps} FPS.",
+  "sg.cpu.platform.cost": "The price includes: {parts}.",
+  "sg.cpu.platform.ram_note": "Your {old} memory does not fit {socket} boards, so new {new} memory is part of the cost.",
+  "sg.ram.platform_note": "If you move to the new {socket} platform suggested above, do not buy {old} - {new} memory is already included in the platform cost. More {old} only makes sense if you stay on your current mainboard."
 }

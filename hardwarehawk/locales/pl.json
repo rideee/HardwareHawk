@@ -590,5 +590,8 @@
   "sim.banner_text": "Te rekomendacje dotyczą symulowanego komputera, a nie Twojego prawdziwego:",
   "sg.gpu.cpu_will_limit": "Uwaga: z szybszą kartą ograniczeniem stanie się Twój {cpu} - około {fps} FPS. Dlatego mocniejsze karty niewiele tu dodają.",
   "sg.cpu.ok.later": "Ale po wymianie karty graficznej to on zacznie ograniczać (około {fps} FPS).",
-  "sg.combo.body_next": "Dziś ogranicza karta graficzna, ale sama nowa karta zatrzyma się na limicie procesora (około {cpu_fps} FPS): sam {gpu} {gpu_gain}. Razem z nową platformą ({cpu}): ~{fps} → ~{new_fps} FPS."
+  "sg.combo.body_next": "Dziś ogranicza karta graficzna, ale sama nowa karta zatrzyma się na limicie procesora (około {cpu_fps} FPS): sam {gpu} {gpu_gain}. Razem z nową platformą ({cpu}): ~{fps} → ~{new_fps} FPS.",
+  "sg.cpu.platform.cost": "W cenie: {parts}.",
+  "sg.cpu.platform.ram_note": "Twoja pamięć {old} nie pasuje do płyt {socket}, dlatego nowa pamięć {new} jest wliczona w koszt.",
+  "sg.ram.platform_note": "Jeśli przechodzisz na proponowaną wyżej platformę {socket}, nie kupuj {old} - pamięć {new} jest już wliczona w koszt platformy. Dokupienie {old} ma sens tylko, jeśli zostajesz na obecnej płycie głównej."
 }

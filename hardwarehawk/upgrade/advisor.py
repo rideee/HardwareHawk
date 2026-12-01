@@ -328,6 +328,7 @@ class UpgradeAdvisor:
         if combo:
             suggestions.append(combo)
         self._lookahead_notes(suggestions)
+        self._memory_vs_platform(suggestions)
         suggestions.sort(key=lambda s: (KIND_ORDER.get(s.kind, 9), IMPACT_ORDER.get(s.impact, 9), -(s.gain or 0)))
 
         return Analysis(
@@ -415,6 +416,21 @@ class UpgradeAdvisor:
             proposed=f"{g.name} + {c.name}", gain=gain, gain_text=tr("sg.gain_fps", gain=fmt.percent(gain)),
             cost_min=g.price + c.price,
         )
+
+    def _memory_vs_platform(self, suggestions: list[Suggestion]) -> None:
+        """If the recommended platform needs a different memory type, buying more of the old one is wasted."""
+        option = next((s.recommended for s in suggestions
+                       if s.key == "cpu_platform" and s.recommended and len(s.recommended.parts) > 2), None)
+        if option is None:
+            return
+        old = self.info.ram.memory_type or "DDR4"
+        socket = option.entry.get("socket", "")
+        new = self.db.platforms.get(socket, {}).get("memory", "DDR5")
+        if new in old:
+            return
+        for s in suggestions:
+            if s.key in ("ram_capacity", "ram_dual"):
+                s.body += " " + tr("sg.ram.platform_note", old=old, new=new, socket=socket)
 
     def _lookahead_notes(self, suggestions: list[Suggestion]) -> None:
         gpu = next((s for s in suggestions if s.key == "gpu_upgrade" and s.recommended), None)
@@ -539,10 +555,15 @@ class UpgradeAdvisor:
         chosen = self._pick(platform_opts, min_gain=0.15)
         if chosen:
             best = next(o for o in chosen if o.recommended)
+            body = tr("sg.cpu.platform.body", cpu=best.name, fps=round(self.fps), new_fps=round(best.fps))
+            body += " " + tr("sg.cpu.platform.cost", parts=" + ".join(f"{name} ({fmt.money(price, self.currency)})" for name, price in best.parts))
+            if len(best.parts) > 2:
+                new_memory = self.db.platforms.get(best.entry.get("socket", ""), {}).get("memory", "DDR5")
+                body += " " + tr("sg.cpu.platform.ram_note", old=current_mem, new=new_memory, socket=best.entry.get("socket", ""))
             results.append(
                 Suggestion(
                     "cpu_platform", "cpu", "upgrade", tr("sg.cpu.platform.title"),
-                    tr("sg.cpu.platform.body", cpu=best.name, fps=round(self.fps), new_fps=round(best.fps)),
+                    body,
                     impact=impact_for(best.gain), current=f"{current_name} ({self.socket or '?'})", proposed=best.name, gain=best.gain,
                     gain_text=tr("sg.gain_fps", gain=fmt.percent(best.gain)), cost_min=best.price,
                     search_query=best.name, benchmark_query=f"{current_name} vs {best.name} gaming", options=chosen,
