@@ -12,7 +12,8 @@ from ...paths import user_data_dir
 from ...settings import AppSettings
 from ...upgrade.database import HardwareDatabase
 from .. import icons, theme
-from ..widgets import Card, Chip, label
+from ..widgets import Card, Chip, KeyValueGrid, label
+from ...hardware.cpuz import is_newer as cpuz_is_newer
 
 
 class SettingsPage(QScrollArea):
@@ -20,8 +21,11 @@ class SettingsPage(QScrollArea):
     currency_changed = Signal(str)
     privacy_changed = Signal()
     update_requested = Signal()
+    cpuz_check = Signal()
+    cpuz_update = Signal()
+    cpuz_remove = Signal()
 
-    def __init__(self, settings: AppSettings, db: HardwareDatabase, building: bool = False) -> None:
+    def __init__(self, settings: AppSettings, db: HardwareDatabase, building: bool = False, cpuz_state: dict | None = None) -> None:
         super().__init__()
         self.settings = settings
         self.setWidgetResizable(True)
@@ -87,6 +91,39 @@ class SettingsPage(QScrollArea):
             line.addWidget(label(detail, "faint", wrap=True), 1)
             online.body.addLayout(line)
         layout.addWidget(online)
+
+        # -- CPU-Z --------------------------------------------------------------------
+        state = cpuz_state or {}
+        tool = Card(tr("settings.cpuz"), "spd")
+        tool.body.addWidget(label(tr("settings.cpuz_hint"), "faint", wrap=True))
+        status = KeyValueGrid()
+        status.add(tr("settings.cpuz_installed"), state.get("installed_version") or tr("settings.cpuz_none"))
+        status.add(tr("settings.cpuz_portable"), state.get("portable_version") or tr("settings.cpuz_none"))
+        latest = state.get("latest")
+        status.add(tr("settings.cpuz_latest"), latest[0] if latest else tr("settings.cpuz_unknown"), accent=bool(latest))
+        reading = state.get("reading")
+        status.add(tr("settings.cpuz_reading"), reading.get("read_at", "").replace("T", " ")[:16] if reading else tr("settings.cpuz_never"))
+        tool.body.addWidget(status)
+        tool_buttons = QHBoxLayout()
+        check_btn = QPushButton(tr("settings.cpuz_check"))
+        check_btn.setIcon(icons.icon("refresh", theme.TEXT))
+        check_btn.clicked.connect(self.cpuz_check.emit)
+        tool_buttons.addWidget(check_btn)
+        if latest and cpuz_is_newer(latest[0], state.get("version", "")):
+            update_btn2 = QPushButton(tr("cpuz.update_to", version=latest[0]) if state.get("portable_version") or state.get("installed_version") else tr("settings.cpuz_download", version=latest[0]))
+            update_btn2.setObjectName("primary")
+            update_btn2.setIcon(icons.icon("download", "#06231C"))
+            update_btn2.setEnabled(not state.get("busy"))
+            update_btn2.clicked.connect(self.cpuz_update.emit)
+            tool_buttons.addWidget(update_btn2)
+        if state.get("portable_version"):
+            remove_btn = QPushButton(tr("settings.cpuz_remove"))
+            remove_btn.setObjectName("ghost")
+            remove_btn.clicked.connect(self.cpuz_remove.emit)
+            tool_buttons.addWidget(remove_btn)
+        tool_buttons.addStretch(1)
+        tool.body.addLayout(tool_buttons)
+        layout.addWidget(tool)
 
         # -- privacy -----------------------------------------------------------------
         privacy = Card(tr("settings.privacy"), "check")

@@ -58,6 +58,12 @@ QFrame#card {{
     border-radius: 14px;
 }}
 QFrame#card:hover {{ border: 1px solid #2F3846; }}
+QFrame#clickcard {{
+    background: {SURFACE};
+    border: 1px solid {BORDER};
+    border-radius: 14px;
+}}
+QFrame#clickcard:hover {{ border: 1px solid {ACCENT_DIM}; background: #18202A; }}
 QFrame#subcard {{
     background: {SURFACE_2};
     border: 1px solid {BORDER};
@@ -72,7 +78,7 @@ QFrame#separator {{ background: {BORDER}; max-height: 1px; min-height: 1px; bord
 
 QPushButton#nav {{
     text-align: left;
-    padding: 11px 16px;
+    padding: 8px 16px;
     border: none;
     border-radius: 10px;
     font-size: 14px;

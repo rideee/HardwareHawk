@@ -9,6 +9,7 @@ import logging
 from PySide6.QtCore import QEasingCurve, QPropertyAnimation, Qt, QThread, QTimer, Signal
 from PySide6.QtWidgets import (
     QButtonGroup,
+    QMessageBox,
     QGraphicsOpacityEffect,
     QHBoxLayout,
     QLabel,
@@ -20,6 +21,7 @@ from PySide6.QtWidgets import (
 )
 
 from .. import APP_NAME, __version__, i18n
+from ..hardware import cpuz
 from ..hardware.detector import detect_system
 from ..hardware.models import SystemInfo
 from ..i18n import tr
@@ -29,6 +31,7 @@ from ..upgrade.advisor import analyse
 from ..upgrade.builder import build_database
 from ..upgrade.database import HardwareDatabase
 from . import icons, theme
+from .pages.details import BoardPage, CpuPage, GpuPage, MemoryPage, SpdPage
 from .pages.overview import OverviewPage
 from .pages.report import ReportPage
 from .pages.settings_page import SettingsPage
@@ -37,7 +40,18 @@ from .widgets import PerfBar, Spinner, label
 
 log = logging.getLogger(__name__)
 
-NAV_ITEMS = [("overview", "nav.overview"), ("upgrade", "nav.upgrade"), ("report", "nav.report"), ("settings", "nav.settings")]
+NAV_ITEMS = [
+    ("overview", "nav.overview"),
+    ("upgrade", "nav.upgrade"),
+    ("cpu", "nav.cpu"),
+    ("board", "nav.board"),
+    ("memory", "nav.memory"),
+    ("spd", "nav.spd"),
+    ("gpu", "nav.gpu"),
+    ("report", "nav.report"),
+    ("settings", "nav.settings"),
+]
+DETAIL_GROUP_START = "cpu"  # a small "Components" heading is shown above this item
 DB_WARN_DAYS = 7  # yellow: worth refreshing
 DB_OLD_DAYS = 30  # red: should be refreshed
 
@@ -115,6 +129,10 @@ class MainWindow(QMainWindow):
         self._workers: list[Worker] = []
         self._auto_update_done = False
         self.building = False
+        # Optional CPU-Z integration state.
+        self.cpuz_reading = cpuz.load_reading()
+        self.cpuz_latest: tuple[str, str] | None = None
+        self.cpuz_busy = False
 
         self.setWindowTitle(APP_NAME)
         self.setWindowIcon(icons.logo_icon())
@@ -137,6 +155,8 @@ class MainWindow(QMainWindow):
         self.pages: dict[str, QWidget] = {}
         self._update_db_status()
         self.start_scan()
+        if self.settings.cpuz_consent:
+            self.check_cpuz_updates(silent=True)
 
     # -- window chrome --------------------------------------------------------
     def showEvent(self, event) -> None:  # noqa: N802
@@ -183,6 +203,10 @@ class MainWindow(QMainWindow):
         self.nav_group.setExclusive(True)
         self.nav_buttons: dict[str, QPushButton] = {}
         for key, text_key in NAV_ITEMS:
+            if key == DETAIL_GROUP_START:
+                self.group_label = label(tr("nav.group_details").upper(), "cardTitle")
+                self.group_label.setContentsMargins(16, 10, 0, 2)
+                layout.addWidget(self.group_label)
             button = QPushButton(tr(text_key))
             button.setObjectName("nav")
             button.setCheckable(True)
@@ -231,6 +255,7 @@ class MainWindow(QMainWindow):
         for key, text_key in NAV_ITEMS:
             self.nav_buttons[key].setText(tr(text_key))
         self.rescan_btn.setText(tr("nav.rescan"))
+        self.group_label.setText(tr("nav.group_details").upper())
         self.build_title.setText(tr("db.building"))
         self._update_db_status()
         self.loading_text.setText(tr("loading.title"))
@@ -359,19 +384,34 @@ class MainWindow(QMainWindow):
         for page in self.pages.values():
             self.stack.removeWidget(page)
             page.deleteLater()
-        overview = OverviewPage(self.info, analysis, hide_name)
+        overview = OverviewPage(self.info, analysis, hide_name, navigate=self.show_page)
+        state = self.cpuz_state()
+        cpu_page = CpuPage(self.info, state)
+        board_page = BoardPage(self.info, state)
+        memory_page = MemoryPage(self.info, state)
+        spd_page = SpdPage(self.info, state, hide_serials=hide_name)
+        for page in (memory_page, spd_page):
+            page.read_requested.connect(self.read_cpuz)
+            page.update_requested.connect(lambda: self.update_cpuz())
+        gpu_page = GpuPage(self.info)
         market_mismatch = self.db.origin == "web" and (currency == "PLN") != (self.db.data.get("market", "PL") == "PL")
         upgrade = UpgradePage(analysis, building=self.building, market_mismatch=market_mismatch)
         upgrade.update_requested.connect(self.update_database)
         host = "PC" if hide_name else self.info.os.hostname
-        report = ReportPage(build_html(self.info, analysis, hide_name), host)
-        settings = SettingsPage(self.settings, self.db, building=self.building)
+        report = ReportPage(build_html(self.info, analysis, hide_name, self.cpuz_reading), host)
+        settings = SettingsPage(self.settings, self.db, building=self.building, cpuz_state=state)
+        settings.cpuz_check.connect(lambda: self.check_cpuz_updates())
+        settings.cpuz_update.connect(lambda: self.update_cpuz())
+        settings.cpuz_remove.connect(self.remove_cpuz)
         settings.language_changed.connect(self.change_language)
         settings.currency_changed.connect(lambda _code: self.build_pages())
         settings.privacy_changed.connect(lambda: self.build_pages())
         settings.update_requested.connect(self.update_database)
 
-        self.pages = {"overview": overview, "upgrade": upgrade, "report": report, "settings": settings}
+        self.pages = {
+            "overview": overview, "upgrade": upgrade, "cpu": cpu_page, "board": board_page, "memory": memory_page,
+            "spd": spd_page, "gpu": gpu_page, "report": report, "settings": settings,
+        }
         for page in self.pages.values():
             self.stack.addWidget(page)
         self.show_page(target)
@@ -382,6 +422,129 @@ class MainWindow(QMainWindow):
             return
         self.stack.setCurrentWidget(page)
         self.nav_buttons[key].setChecked(True)
+
+    # -- CPU-Z (optional, exact memory / SPD data) ----------------------------------
+    def cpuz_state(self) -> dict:
+        exe = cpuz.active_exe()
+        source = "portable" if exe and exe == cpuz.portable_exe() else "installed" if exe else None
+        return {
+            "exe": exe, "source": source, "version": cpuz.file_version(exe), "latest": self.cpuz_latest,
+            "consent": self.settings.cpuz_consent, "reading": self.cpuz_reading, "busy": self.cpuz_busy,
+            "installed_version": cpuz.file_version(cpuz.installed_exe()), "portable_version": cpuz.file_version(cpuz.portable_exe()),
+        }
+
+    def _confirm(self, title: str, text: str) -> bool:
+        box = QMessageBox(self)
+        box.setWindowTitle(title)
+        box.setIcon(QMessageBox.Icon.Question)
+        box.setTextFormat(Qt.TextFormat.RichText)
+        box.setText(text)
+        box.setStandardButtons(QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
+        box.setDefaultButton(QMessageBox.StandardButton.No)
+        return box.exec() == QMessageBox.StandardButton.Yes
+
+    def check_cpuz_updates(self, silent: bool = False, then=None) -> None:
+        """Look up the newest CPU-Z version on cpuid.com (a page read, nothing is downloaded)."""
+        def done(result) -> None:
+            if isinstance(result, Exception):
+                if not silent:
+                    self.toast.show_message(tr("cpuz.check_failed"))
+                return
+            self.cpuz_latest = result
+            if then:
+                then(result)
+                return
+            if not silent:
+                current = self.cpuz_state()["version"]
+                key = "cpuz.update_available" if cpuz.is_newer(result[0], current) else "cpuz.up_to_date"
+                self.toast.show_message(tr(key, version=result[0]))
+            self.build_pages()
+        self._run(cpuz.latest_version, done)
+
+    def read_cpuz(self) -> None:
+        if self.cpuz_busy:
+            return
+        exe = cpuz.active_exe()
+        if exe is None:
+            # Ask first, then download the official portable build, then read.
+            self.check_cpuz_updates(then=lambda latest: self._offer_download(latest, then_read=True))
+            return
+        self._run_cpuz_report(exe)
+
+    def _offer_download(self, latest: tuple[str, str], then_read: bool = False, update_from: str = "") -> None:
+        version, url = latest
+        if update_from:
+            text = tr("cpuz.confirm_update", version=version, current=update_from, url=url)
+        else:
+            text = tr("cpuz.confirm_download", version=version, url=url, eula=cpuz.EULA_URL)
+        if not self._confirm(tr("cpuz.dialog_title"), text):
+            return
+        self.settings.cpuz_consent = True
+        self.cpuz_busy = True
+        self.build_box.show()
+        self.build_title.setText(tr("cpuz.downloading"))
+        self.build_step.setText(f"CPU-Z {version}")
+
+        def work(progress):
+            return cpuz.download(url, lambda fraction: progress(f"CPU-Z {version}", fraction))
+
+        def done(result) -> None:
+            self.cpuz_busy = False
+            self.build_box.hide()
+            self.build_title.setText(tr("db.building"))
+            if isinstance(result, Exception):
+                self.toast.show_message(tr("cpuz.download_failed", error=str(result)[:120]), 7000)
+                self.build_pages()
+                return
+            self.toast.show_message(tr("cpuz.downloaded", version=result), 5000)
+            if then_read:
+                self._run_cpuz_report(cpuz.active_exe())
+            else:
+                self.build_pages()
+
+        self._run(work, done, progress=self._on_build_progress)
+
+    def update_cpuz(self) -> None:
+        if self.cpuz_busy:
+            return
+        current = self.cpuz_state()["version"]
+
+        def offer(latest) -> None:
+            if cpuz.is_newer(latest[0], current):
+                self._offer_download(latest, update_from=current or "—")
+            else:
+                self.toast.show_message(tr("cpuz.up_to_date", version=latest[0]))
+                self.build_pages()
+
+        if self.cpuz_latest:
+            offer(self.cpuz_latest)
+        else:
+            self.check_cpuz_updates(then=offer)
+
+    def remove_cpuz(self) -> None:
+        if cpuz.portable_exe() and self._confirm(tr("cpuz.dialog_title"), tr("cpuz.confirm_remove")):
+            cpuz.remove_portable()
+            self.toast.show_message(tr("cpuz.removed"))
+            self.build_pages()
+
+    def _run_cpuz_report(self, exe) -> None:
+        if exe is None:
+            return
+        self.cpuz_busy = True
+        self.toast.show_message(tr("cpuz.uac_hint"), 9000)
+        self._run(lambda: cpuz.parse_report(cpuz.run_elevated_report(exe)), self._on_cpuz_read)
+
+    def _on_cpuz_read(self, result) -> None:
+        self.cpuz_busy = False
+        if isinstance(result, cpuz.UacCancelled):
+            self.toast.show_message(tr("cpuz.cancelled"), 5000)
+        elif isinstance(result, Exception):
+            self.toast.show_message(tr("cpuz.read_failed", error=str(result)[:120]), 7000)
+        else:
+            self.cpuz_reading = cpuz.save_reading(result)
+            key = "cpuz.read_ok" if result.get("memory") or result.get("spd") else "cpuz.read_partial"
+            self.toast.show_message(tr(key), 5000)
+        self.build_pages()
 
     def change_language(self, code: str) -> None:
         i18n.set_language(code)

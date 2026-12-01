@@ -33,6 +33,16 @@ class AppSettings:
             return self.currency
         return "PLN" if i18n.language() == "pl" else "USD"
 
+    # -- CPU-Z --------------------------------------------------------------
+    @property
+    def cpuz_consent(self) -> bool:
+        """The user agreed to download CPU-Z (enables update checks)."""
+        return bool(self._store.value("cpuz_consent", False, type=bool))
+
+    @cpuz_consent.setter
+    def cpuz_consent(self, value: bool) -> None:
+        self._store.setValue("cpuz_consent", bool(value))
+
     # -- privacy ----------------------------------------------------------
     @property
     def hide_pc_name(self) -> bool:

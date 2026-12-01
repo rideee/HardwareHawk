@@ -118,6 +118,7 @@ class SystemInfo:
     displays: list[DisplayInfo] = field(default_factory=list)
     os: OsInfo = field(default_factory=OsInfo)
     scanned_at: str = ""
+    details: dict = field(default_factory=dict)  # CPU-Z style details, see hardware/details.py
 
     @property
     def primary_gpu(self) -> GpuInfo:

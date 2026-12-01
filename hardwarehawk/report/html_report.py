@@ -128,7 +128,85 @@ def _gauge(score: int) -> str:
 </svg>"""
 
 
-def build_html(info: SystemInfo, analysis: Analysis, hide_pc_name: bool = False) -> str:
+def _details_html(info: SystemInfo, cpuz_reading: dict | None, hide_serials: bool) -> str:
+    """CPU-Z style detail section (processor, mainboard, memory, SPD, graphics)."""
+    d = info.details or {}
+    if not d:
+        return ""
+    cpu, board = d.get("cpu", {}), d.get("board", {})
+    caches = ", ".join(
+        f"L{c['level']} {tr('cache.type_' + c['type'].lower())}: {c['count']} × "
+        f"{(str(c['size_kb'] // 1024) + ' MB') if c['size_kb'] >= 1024 else (str(c['size_kb']) + ' KB')} ({tr('cache.ways_value', ways=c['ways'])})"
+        for c in cpu.get("caches", [])
+    )
+    cards = [
+        f"<div class='card'><h3>{_e(tr('details.cpu.title'))}</h3>" + _kv([
+            (tr("details.cpu.codename"), cpu.get("codename", "")),
+            (tr("details.cpu.arch"), cpu.get("microarchitecture", "")),
+            (tr("details.cpu.technology"), cpu.get("technology", "")),
+            (tr("details.cpu.cpuid"), f"{cpu.get('family')} / {cpu.get('model')} / {cpu.get('stepping')}" if cpu.get("family") else ""),
+            (tr("details.cpu.instructions"), ", ".join(cpu.get("instructions", []))),
+            (tr("details.cpu.cache"), caches),
+        ]) + "</div>",
+    ]
+    nvidia = next((g.get("nvidia") for g in d.get("gpus", []) if g.get("nvidia")), {}) or {}
+    chipset = (cpuz_reading or {}).get("chipset", {})
+    cards.append(f"<div class='card'><h3>{_e(tr('details.board.title'))}</h3>" + _kv([
+        (tr("board.chipset"), " ".join(filter(None, [board.get("chipset_vendor"), info.board.chipset]))),
+        (tr("details.board.southbridge"), chipset.get("Southbridge") or board.get("southbridge", "")),
+        (tr("details.board.bios"), f"{board.get('bios_brand', '')} {board.get('bios_version', '')} ({board.get('bios_date', '')})".strip()),
+        (tr("details.board.pcie_max"), f"PCIe {nvidia['pcie.link.gen.max']}.0 x{nvidia['pcie.link.width.max']}" if nvidia.get("pcie.link.gen.max") else ""),
+    ]) + "</div>")
+
+    memory = (cpuz_reading or {}).get("memory", {})
+    modules = d.get("modules", [])
+    if memory:
+        timing_keys = [("CAS# latency (CL)", "CL"), ("RAS# to CAS# delay (tRCD)", "tRCD"), ("RAS# Precharge (tRP)", "tRP"),
+                       ("Cycle Time (tRAS)", "tRAS"), ("Command Rate (CR)", "CR")]
+        timings = "-".join(memory[k].replace(".0", "") for k, _ in timing_keys if k in memory)
+        timing_text = f"{timings} ({tr('details.exact')})"
+    else:
+        part = next((m["part_timings"] for m in modules if m.get("part_timings")), {})
+        timing_text = f"CL{part['cl']} ({tr('details.estimated')})" if part else ""
+    cards.append(f"<div class='card'><h3>{_e(tr('details.memory.title'))}</h3>" + _kv([
+        (tr("details.memory.channels"), tr("details.memory.channels_value", count=d.get("channels", 0)) if d.get("channels") else ""),
+        (tr("details.memory.transfer"), f"{info.ram.configured_mhz} MT/s"),
+        (tr("details.memory.timings"), timing_text),
+    ]) + "</div>")
+
+    gpu_rows = []
+    for gpu in d.get("gpus", []):
+        live = gpu.get("nvidia") or {}
+        gpu_rows += [
+            (gpu["name"], f"{gpu['device_id']} · {tr('details.gpu.board_vendor')}: {gpu['board_vendor']}"),
+            ("VBIOS", live.get("vbios_version") or ""),
+            (tr("details.gpu.max_clock"), f"{live['clocks.max.gr']} MHz" if live.get("clocks.max.gr") else ""),
+            (tr("details.gpu.power_limit"), f"{float(live['power.default_limit']):.0f} W" if live.get("power.default_limit") else ""),
+        ]
+    cards.append(f"<div class='card'><h3>{_e(tr('details.gpu.title'))}</h3>" + _kv(gpu_rows) + "</div>")
+
+    spd = (cpuz_reading or {}).get("spd", [])
+    rows = ""
+    for index, m in enumerate(modules):
+        exact = spd[index] if index < len(spd) else None
+        profiles = "; ".join(f"{k}: {v}" for k, v in (exact or {}).get("timings", []) if k.startswith(("XMP", "EXPO")))
+        serial = tr("common.hidden") if hide_serials else m["serial"]
+        rows += (
+            f"<tr><td>{_e(m['slot'])}</td><td>{m['size_gb']:.0f} GB</td><td>{_e(m['manufacturer'])} {_e(m['part_number'])}"
+            f"<br><span class='lbl'>{_e(tr('details.spd.serial'))}: {_e(serial)}</span></td><td>{m['speed']} / {m['configured']} MT/s</td>"
+            f"<td>{_e(profiles) or '—'}</td></tr>"
+        )
+    spd_table = (
+        f"<table class='opts'><tr><th>{_e(tr('details.spd.slot', slot=''))}</th><th>{_e(tr('details.spd.size'))}</th>"
+        f"<th>{_e(tr('details.spd.part'))}</th><th>{_e(tr('details.spd.configured'))}</th><th>XMP / EXPO</th></tr>{rows}</table>"
+    )
+    return (
+        f"<h2>{_e(tr('report.details'))}</h2><div class='grid'>{''.join(cards)}</div>"
+        f"<h2>{_e(tr('details.spd.title'))}</h2><div class='card'>{spd_table}</div>"
+    )
+
+
+def build_html(info: SystemInfo, analysis: Analysis, hide_pc_name: bool = False, cpuz_reading: dict | None = None) -> str:
     a = analysis
     host = tr("common.hidden") if hide_pc_name else info.os.hostname
     generated = dt.datetime.now().strftime("%Y-%m-%d %H:%M")
@@ -354,6 +432,7 @@ def build_html(info: SystemInfo, analysis: Analysis, hide_pc_name: bool = False)
 {hero}
 <h2>{_e(tr("report.components"))}</h2>
 <div class="grid">{''.join(cards)}</div>
+{_details_html(info, cpuz_reading, hide_pc_name)}
 <h2>{_e(tr("bottleneck.title"))}</h2>
 {bottleneck}
 {suggestions}

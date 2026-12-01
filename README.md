@@ -33,6 +33,18 @@ with an estimated FPS gain and an approximate price.
   free space per volume), monitors (model name, resolution, current and max refresh rate,
   diagonal, scaling) and the operating system.
 - **Gaming score and FPS estimates** at 1080p / 1440p / UWQHD / 4K and at your native resolution.
+- **CPU-Z style detail tabs** - Processor, Mainboard, Memory, SPD and Graphics - each starting with a short
+  explanation of what you are looking at, with tooltips (ⓘ) on technical fields:
+  - processor codename, microarchitecture, process, CPUID, instruction sets, caches, live clock and per-thread load,
+  - chipset, BIOS/UEFI, PCIe link of the graphics card,
+  - memory channels, transfer rate, timings; every module's SPD data (part number, speed, voltage),
+  - GPU IDs, board maker, VBIOS and - for NVIDIA - live clocks, load, power, temperature and fan.
+  Overview tiles are clickable and open the matching tab.
+- **Exact memory data on request**: live timings, XMP/EXPO profiles and chipset data need a kernel driver.
+  HardwareHawk never runs as administrator - only when you press *Read exact data* it starts
+  [CPU-Z](https://www.cpuid.com/softwares/cpu-z.html) (free, by CPUID) with a UAC prompt. If CPU-Z is
+  missing, HardwareHawk asks before downloading the official portable version, verifies its CPUID
+  signature, and can update or remove it in Settings.
 - **Bottleneck analysis**: CPU limit vs GPU limit at your resolution, plus a table for 1080p / 1440p / 4K
   and - for ultrawide monitors - the matching 21:9 or 32:9 resolutions.
 - **Potential upgrade** tab, grouped by what each item means for you:
@@ -60,8 +72,10 @@ with an estimated FPS gain and an approximate price.
 
 ### Screenshots
 
-| Potential upgrade | Product details |
+| Processor | Memory |
 |---|---|
+| <img src="docs/screenshots/cpu_en.png" width="440"> | <img src="docs/screenshots/memory_en.png" width="440"> |
+| **Potential upgrade** | **Product details** |
 | <img src="docs/screenshots/upgrade_en.png" width="440"> | <img src="docs/screenshots/product_dialog_en.png" width="440"> |
 | **Report** | **Settings: data sources** |
 | <img src="docs/screenshots/report_en.png" width="440"> | <img src="docs/screenshots/settings_en.png" width="440"> |
@@ -165,6 +179,18 @@ rozsądne pieniądze**, z szacowanym wzrostem FPS i orientacyjną ceną.
   dyski (NVMe / SATA / HDD, wolne miejsce na partycjach), monitory (model, rozdzielczość, aktualne
   i maksymalne odświeżanie, przekątna, skalowanie) oraz system operacyjny.
 - **Wynik w grach i szacowane FPS** w 1080p / 1440p / UWQHD / 4K oraz w natywnej rozdzielczości.
+- **Zakładki szczegółów w stylu CPU-Z** - Procesor, Płyta główna, Pamięć, SPD i Grafika - każda zaczyna się
+  krótkim wyjaśnieniem, na co patrzymy, a pola techniczne mają podpowiedzi (ⓘ):
+  - nazwa kodowa procesora, mikroarchitektura, proces, CPUID, zestawy instrukcji, cache, taktowanie i obciążenie wątków na żywo,
+  - chipset, BIOS/UEFI, łącze PCIe karty graficznej,
+  - kanały pamięci, prędkość transferu, timingi; dane SPD każdego modułu (numer części, prędkość, napięcie),
+  - identyfikatory GPU, producent karty, VBIOS oraz - dla NVIDII - zegary, obciążenie, pobór mocy, temperatura i wentylator na żywo.
+  Kafelki w Przeglądzie są klikalne i otwierają odpowiednią zakładkę.
+- **Dokładne dane pamięci na żądanie**: bieżące timingi, profile XMP/EXPO i dane chipsetu wymagają sterownika jądra.
+  HardwareHawk nigdy nie działa jako administrator - dopiero po kliknięciu *Odczytaj dokładne dane* uruchamia
+  [CPU-Z](https://www.cpuid.com/softwares/cpu-z.html) (darmowy, firmy CPUID) z oknem UAC. Jeśli CPU-Z nie ma,
+  HardwareHawk pyta przed pobraniem oficjalnej wersji przenośnej, sprawdza jej podpis CPUID, a w Ustawieniach
+  pozwala ją aktualizować lub usunąć.
 - **Analiza wąskiego gardła**: limit CPU i limit GPU w Twojej rozdzielczości oraz tabela dla 1080p / 1440p / 4K
   i - przy monitorach panoramicznych - odpowiednich rozdzielczości 21:9 lub 32:9.
 - Zakładka **Potencjalny upgrade** podzielona według tego, co dana pozycja dla Ciebie oznacza:
@@ -192,8 +218,10 @@ rozsądne pieniądze**, z szacowanym wzrostem FPS i orientacyjną ceną.
 
 ### Zrzuty ekranu
 
-| Przegląd | Potencjalny upgrade |
+| Procesor | Grafika |
 |---|---|
+| <img src="docs/screenshots/cpu_pl.png" width="440"> | <img src="docs/screenshots/gpu_pl.png" width="440"> |
+| **Przegląd** | **Potencjalny upgrade** |
 | <img src="docs/screenshots/overview_pl.png" width="440"> | <img src="docs/screenshots/upgrade_pl.png" width="440"> |
 | **Szczegóły produktu** | **Ustawienia: źródła danych** |
 | <img src="docs/screenshots/product_dialog_pl.png" width="440"> | <img src="docs/screenshots/settings_pl.png" width="440"> |

@@ -25,6 +25,7 @@ import win32api
 import win32con
 import wmi
 
+from . import details as hardware_details
 from .models import (
     BoardInfo,
     CpuInfo,
@@ -390,6 +391,7 @@ def _scan() -> SystemInfo:
         displays=_safe(detect_displays, []),
         os=_safe(lambda: detect_os(conn), OsInfo()),
         scanned_at=dt.datetime.now().isoformat(timespec="seconds"),
+        details=_safe(lambda: hardware_details.collect(conn), {}),
     )
 
 

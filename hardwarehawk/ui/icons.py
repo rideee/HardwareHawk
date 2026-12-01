@@ -10,6 +10,8 @@ _PATHS = {
     "gpu": '<rect x="2" y="6" width="20" height="11" rx="2"/><circle cx="9" cy="11.5" r="3"/><circle cx="16.5" cy="11.5" r="2"/>'
     '<path d="M5 17v3M9 17v2M2 9H1"/>',
     "ram": '<rect x="2" y="7" width="20" height="9" rx="1.5"/><path d="M6 10v3M10 10v3M14 10v3M18 10v3M5 16v2.5M9 16v2.5M15 16v2.5M19 16v2.5"/>',
+    "memory": '<rect x="2" y="7" width="20" height="9" rx="1.5"/><path d="M6 10v3M10 10v3M14 10v3M18 10v3M5 16v2.5M9 16v2.5M15 16v2.5M19 16v2.5"/>',
+    "spd": '<rect x="4" y="4" width="16" height="16" rx="2"/><rect x="8" y="8" width="8" height="8" rx="1"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M1 9h3M1 15h3M20 9h3M20 15h3M10.5 12h3"/>',
     "board": '<rect x="3" y="3" width="18" height="18" rx="2.5"/><rect x="7" y="7" width="6" height="6" rx="1"/>'
     '<path d="M16 7h2M16 10h2M7 16.5h10M3 9H1M3 15H1"/>',
     "disk": '<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="0.8"/>'

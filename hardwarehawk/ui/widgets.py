@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import QPointF, QRectF, QSize, Qt, QTimer
+from PySide6.QtCore import QPointF, QRectF, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QBrush, QColor, QConicalGradient, QFont, QLinearGradient, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import (
     QFrame,
@@ -97,6 +97,26 @@ class Card(QFrame):
         self.header.addWidget(widget)
 
 
+class ClickableCard(Card):
+    """Card that navigates somewhere when clicked (used by the overview tiles)."""
+
+    clicked = Signal()
+
+    def __init__(self, title: str = "", icon_name: str | None = None, hint: str = "") -> None:
+        super().__init__(title, icon_name)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setObjectName("clickcard")
+        if hint:
+            hint_label = label(hint + " ›", "accent")
+            hint_label.setStyleSheet("font-size:12px;")
+            self.add_header_widget(hint_label)
+
+    def mouseReleaseEvent(self, event) -> None:  # noqa: N802
+        if event.button() == Qt.MouseButton.LeftButton and self.rect().contains(event.position().toPoint()):
+            self.clicked.emit()
+        super().mouseReleaseEvent(event)
+
+
 class KeyValueGrid(QWidget):
     """Two column list of muted keys and values."""
 
@@ -109,11 +129,15 @@ class KeyValueGrid(QWidget):
         self.grid.setColumnStretch(1, 1)
         self._row = 0
 
-    def add(self, key: str, value: str, accent: bool = False) -> None:
+    def add(self, key: str, value: str, accent: bool = False, tip: str = "") -> None:
         if value in (None, "", "0", 0):
             return
-        self.grid.addWidget(label(key, "kvKey"), self._row, 0, Qt.AlignmentFlag.AlignTop)
+        key_label = label(f"{key} <span style='color:{theme.FAINT}'>ⓘ</span>" if tip else key, "kvKey")
         value_label = label(str(value), "accent" if accent else "kvValue", wrap=True, selectable=True)
+        if tip:
+            key_label.setToolTip(tip)
+            value_label.setToolTip(tip)
+        self.grid.addWidget(key_label, self._row, 0, Qt.AlignmentFlag.AlignTop)
         self.grid.addWidget(value_label, self._row, 1)
         self._row += 1
 
@@ -187,9 +211,10 @@ class PerfBar(QWidget):
         self.setMinimumHeight(height + 22)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
 
-    def set_value(self, fraction: float, value_text: str) -> None:
+    def set_value(self, fraction: float, value_text: str, color: str | None = None) -> None:
         self.fraction = max(0.0, min(1.0, fraction))
         self.value_text = value_text
+        self.color = color
         self.update()
 
     def sizeHint(self) -> QSize:  # noqa: N802

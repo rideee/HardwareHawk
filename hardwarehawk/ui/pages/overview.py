@@ -15,6 +15,7 @@ from ...upgrade.advisor import Analysis
 from .. import theme
 from ..widgets import (
     Card,
+    ClickableCard,
     Chip,
     FpsChart,
     KeyValueGrid,
@@ -30,8 +31,9 @@ from ..widgets import (
 
 
 class OverviewPage(QScrollArea):
-    def __init__(self, info: SystemInfo, analysis: Analysis, hide_pc_name: bool) -> None:
+    def __init__(self, info: SystemInfo, analysis: Analysis, hide_pc_name: bool, navigate=None) -> None:
         super().__init__()
+        self.navigate = navigate
         self.info = info
         self.analysis = analysis
         self.setWidgetResizable(True)
@@ -141,9 +143,18 @@ class OverviewPage(QScrollArea):
         self.ram_spark.push(ram.percent)
 
     # -- component cards ----------------------------------------------------
+    def _card(self, title: str, icon_name: str, target: str) -> Card:
+        """Component card; clickable (opens the detail tab) when navigation is available."""
+        if not self.navigate:
+            return Card(title, icon_name)
+        card = ClickableCard(title, icon_name, tr("overview.details"))
+        card.setToolTip(tr("overview.click_hint"))
+        card.clicked.connect(lambda: self.navigate(target))
+        return card
+
     def _cpu_card(self) -> Card:
         cpu, a = self.info.cpu, self.analysis
-        card = Card(tr("comp.cpu"), "cpu")
+        card = self._card(tr("comp.cpu"), "cpu", "cpu")
         if cpu.socket:
             card.add_header_widget(Chip(a.cpu_socket or cpu.socket))
         card.body.addWidget(label(cpu.name, "bigValue", wrap=True))
@@ -166,7 +177,7 @@ class OverviewPage(QScrollArea):
         cards = []
         primary = self.info.primary_gpu
         for gpu in self.info.gpus or [primary]:
-            card = Card(tr("comp.gpu"), "gpu")
+            card = self._card(tr("comp.gpu"), "gpu", "gpu")
             card.add_header_widget(Chip(tr("gpu.integrated") if gpu.integrated else tr("gpu.dedicated"), theme.INFO if gpu.integrated else theme.ACCENT))
             card.body.addWidget(label(gpu.name, "bigValue", wrap=True))
             if gpu is primary:
@@ -186,7 +197,7 @@ class OverviewPage(QScrollArea):
 
     def _ram_card(self) -> Card:
         ram = self.info.ram
-        card = Card(tr("comp.ram"), "ram")
+        card = self._card(tr("comp.ram"), "ram", "memory")
         if ram.memory_type:
             card.add_header_widget(Chip(ram.memory_type))
         card.add_header_widget(Chip(tr("ram.channel_" + ram.channel_mode), theme.WARN if ram.channel_mode == "single" else theme.ACCENT))
@@ -260,7 +271,7 @@ class OverviewPage(QScrollArea):
 
     def _board_card(self) -> Card:
         board = self.info.board
-        card = Card(tr("comp.board"), "board")
+        card = self._card(tr("comp.board"), "board", "board")
         if board.chipset:
             card.add_header_widget(Chip(board.chipset))
         card.body.addWidget(label(board.product or tr("common.unknown"), "bigValue", wrap=True))

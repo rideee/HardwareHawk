@@ -1,0 +1,479 @@
+"""CPU-Z style detail tabs: Processor, Mainboard, Memory, SPD and Graphics.
+
+Every tab starts with a short explanation of what it shows. Data that Windows provides
+without a kernel driver is shown directly; exact memory timings / SPD contents / voltages
+come from an optional CPU-Z reading that the user starts explicitly (UAC prompt).
+"""
+
+from __future__ import annotations
+
+import psutil
+from PySide6.QtCore import QProcess, Qt, QTimer, Signal
+from PySide6.QtWidgets import QFrame, QGridLayout, QHBoxLayout, QPushButton, QScrollArea, QVBoxLayout, QWidget
+
+from ... import formatting as fmt
+from ...hardware import cpuz
+from ...hardware.details import CpuClockMonitor, nvidia_smi_path
+from ...hardware.models import SystemInfo
+from ...i18n import tr
+from .. import icons, theme
+from ..widgets import Card, Chip, KeyValueGrid, PerfBar, ResponsiveGrid, label
+
+
+class DetailPage(QScrollArea):
+    """Scrollable page with a title, an explanation card and a responsive card grid."""
+
+    def __init__(self, title: str, intro: str, icon_name: str) -> None:
+        super().__init__()
+        self.setWidgetResizable(True)
+        self.setFrameShape(QFrame.Shape.NoFrame)
+        content = QWidget()
+        content.setObjectName("page")
+        self.layout_ = QVBoxLayout(content)
+        self.layout_.setContentsMargins(32, 28, 32, 32)
+        self.layout_.setSpacing(18)
+        self.layout_.addWidget(label(title, "h1"))
+
+        about = QFrame()
+        about.setObjectName("subcard")
+        row = QHBoxLayout(about)
+        row.setContentsMargins(16, 12, 16, 12)
+        row.setSpacing(14)
+        mark = label()
+        mark.setPixmap(icons.pixmap(icon_name, theme.ACCENT, 26))
+        row.addWidget(mark, 0, Qt.AlignmentFlag.AlignTop)
+        texts = QVBoxLayout()
+        texts.setSpacing(2)
+        texts.addWidget(label(tr("details.what_is").upper(), "cardTitle"))
+        texts.addWidget(label(intro, wrap=True))
+        row.addLayout(texts, 1)
+        self.layout_.addWidget(about)
+
+        self.grid = ResponsiveGrid(min_column_width=440)
+        self.content = content
+
+    def finish(self) -> None:
+        self.layout_.addWidget(self.grid)
+        self.layout_.addStretch(1)
+        self.setWidget(self.content)
+
+
+def _yes(value: bool) -> str:
+    return tr("common.yes") if value else tr("common.no")
+
+
+# ---------------------------------------------------------------------------
+# CPU-Z panel (shared by Memory and SPD)
+# ---------------------------------------------------------------------------
+class CpuzPanel(QFrame):
+    """Status of the exact (CPU-Z) data and the button that asks for administrator rights."""
+
+    read_requested = Signal()
+    update_requested = Signal()
+
+    def __init__(self, state: dict) -> None:
+        super().__init__()
+        self.setObjectName("subcard")
+        self.setStyleSheet(f"QFrame#subcard {{ border: 1px solid {theme.ACCENT_DIM}; }}")
+        outer = QHBoxLayout(self)
+        outer.setContentsMargins(16, 12, 16, 12)
+        outer.setSpacing(14)
+        mark = label()
+        mark.setPixmap(icons.pixmap("check" if state.get("reading") else "alert", theme.ACCENT if state.get("reading") else theme.WARN, 24))
+        outer.addWidget(mark, 0, Qt.AlignmentFlag.AlignTop)
+
+        texts = QVBoxLayout()
+        texts.setSpacing(3)
+        reading = state.get("reading")
+        if reading:
+            when = reading.get("read_at", "").replace("T", " ")[:16]
+            texts.addWidget(label(tr("cpuz.exact_from", date=when), "accent"))
+        else:
+            texts.addWidget(label(tr("cpuz.estimated"), "kvValue", wrap=True))
+        texts.addWidget(label(tr("cpuz.explain"), "faint", wrap=True))
+        texts.addWidget(label(self._version_line(state), "faint", wrap=True))
+        outer.addLayout(texts, 1)
+
+        buttons = QVBoxLayout()
+        read = QPushButton(tr("cpuz.read_again") if reading else tr("cpuz.read"))
+        read.setObjectName("primary")
+        read.setIcon(icons.icon("bolt", "#06231C"))
+        read.setToolTip(tr("cpuz.read_tip"))
+        read.setEnabled(not state.get("busy"))
+        read.clicked.connect(self.read_requested.emit)
+        buttons.addWidget(read)
+        latest = state.get("latest")
+        if latest and cpuz.is_newer(latest[0], state.get("version", "")) and state.get("consent"):
+            update = QPushButton(tr("cpuz.update_to", version=latest[0]))
+            update.setIcon(icons.icon("download", theme.TEXT))
+            update.setEnabled(not state.get("busy"))
+            update.clicked.connect(self.update_requested.emit)
+            buttons.addWidget(update)
+        buttons.addStretch(1)
+        outer.addLayout(buttons)
+
+    @staticmethod
+    def _version_line(state: dict) -> str:
+        source, version = state.get("source"), state.get("version", "")
+        if source == "portable":
+            line = tr("cpuz.version_portable", version=version)
+        elif source == "installed":
+            line = tr("cpuz.version_installed", version=version)
+        else:
+            line = tr("cpuz.not_found")
+        latest = state.get("latest")
+        if latest and cpuz.is_newer(latest[0], version):
+            line += " · " + tr("cpuz.newer_available", version=latest[0])
+        return line
+
+
+# ---------------------------------------------------------------------------
+# Processor
+# ---------------------------------------------------------------------------
+class CpuPage(DetailPage):
+    def __init__(self, info: SystemInfo, cpuz_state: dict) -> None:
+        super().__init__(tr("details.cpu.title"), tr("details.cpu.intro"), "cpu")
+        d = info.details.get("cpu", {})
+
+        main = Card(tr("details.cpu.processor"), "cpu")
+        main.body.addWidget(label(d.get("name") or info.cpu.name, "bigValue", wrap=True))
+        kv = KeyValueGrid()
+        kv.add(tr("details.cpu.codename"), d.get("codename"), True, tr("tip.codename"))
+        kv.add(tr("details.cpu.arch"), d.get("microarchitecture"), tip=tr("tip.microarch"))
+        kv.add(tr("details.cpu.technology"), d.get("technology"), tip=tr("tip.technology"))
+        kv.add(tr("details.cpu.socket"), d.get("socket") or info.cpu.socket, tip=tr("tip.socket"))
+        kv.add(tr("details.cpu.cores"), tr("cpu.cores_value", cores=d.get("cores", info.cpu.cores), threads=d.get("threads", info.cpu.threads)), tip=tr("tip.threads"))
+        kv.add(tr("details.cpu.cpuid"), tr("details.cpu.cpuid_value", family=d.get("family"), model=d.get("model"), stepping=d.get("stepping"), hex=d.get("cpuid")) if d.get("family") else "", tip=tr("tip.cpuid"))
+        kv.add(tr("details.cpu.virtualization"), _yes(d.get("virtualization", False)), tip=tr("tip.virtualization"))
+        main.body.addWidget(kv)
+        self.grid.add(main)
+
+        clocks = Card(tr("details.cpu.clocks"), "bolt")
+        self.base = d.get("base_mhz") or info.cpu.base_clock_mhz
+        self.bus = d.get("bus_mhz") or 100
+        self.clock_value = label("—", "gain")
+        clocks.body.addWidget(self.clock_value)
+        clocks.body.addWidget(label(tr("details.cpu.clock_note"), "faint", wrap=True))
+        clock_kv = KeyValueGrid()
+        clock_kv.add(tr("details.cpu.base"), fmt.mhz(self.base), tip=tr("tip.base_clock"))
+        clock_kv.add(tr("details.cpu.bus"), f"{self.bus} MHz", tip=tr("tip.bus"))
+        self.multiplier = label("—", "kvValue")
+        clock_kv.grid.addWidget(label(f"{tr('details.cpu.multiplier')} <span style='color:{theme.FAINT}'>ⓘ</span>", "kvKey"), 9, 0)
+        clock_kv.grid.addWidget(self.multiplier, 9, 1)
+        self.multiplier.setToolTip(tr("tip.multiplier"))
+        clocks.body.addWidget(clock_kv)
+        extra = (cpuz_state.get("reading") or {}).get("cpu", {})
+        if extra:
+            clocks.body.addWidget(label(tr("details.from_cpuz").upper(), "cardTitle"))
+            extra_kv = KeyValueGrid()
+            for key, value in extra.items():
+                extra_kv.add(key, value)
+            clocks.body.addWidget(extra_kv)
+        self.grid.add(clocks)
+
+        load = Card(tr("details.cpu.load"), "chart")
+        load.body.addWidget(label(tr("details.cpu.load_note"), "faint", wrap=True))
+        self.core_bars = []
+        bars = QGridLayout()
+        bars.setHorizontalSpacing(16)
+        threads = psutil.cpu_count() or 1
+        for index in range(threads):
+            bar = PerfBar(tr("details.cpu.thread", n=index), 0, "0%", height=5)
+            bars.addWidget(bar, index // 2, index % 2)
+            self.core_bars.append(bar)
+        load.body.addLayout(bars)
+        self.grid.add(load)
+
+        instr = Card(tr("details.cpu.instructions"), "spd")
+        instr.body.addWidget(label(tr("details.cpu.instructions_note"), "faint", wrap=True))
+        chips = ResponsiveGrid(min_column_width=90, spacing=6)
+        for flag in d.get("instructions", []):
+            chip = Chip(flag)
+            chip.setToolTip(tr(f"flag.{flag}") if tr(f"flag.{flag}") != f"flag.{flag}" else flag)
+            chips.add(chip)
+        instr.body.addWidget(chips)
+        self.grid.add(instr)
+
+        cache = Card(tr("details.cpu.cache"), "ram")
+        cache.body.addWidget(label(tr("details.cpu.cache_note"), "faint", wrap=True))
+        table = QGridLayout()
+        table.setHorizontalSpacing(18)
+        for column, text in enumerate([tr("cache.level"), tr("cache.size"), tr("cache.ways"), tr("cache.line")]):
+            table.addWidget(label(text.upper(), "cardTitle"), 0, column)
+        for row, c in enumerate(d.get("caches", []), start=1):
+            name = f"L{c['level']} {tr('cache.type_' + c['type'].lower())}"
+            size = f"{c['size_kb'] // 1024} MB" if c["size_kb"] >= 1024 else f"{c['size_kb']} KB"
+            table.addWidget(label(name), row, 0)
+            table.addWidget(label(f"{c['count']} × {size}" if c["count"] > 1 else size, "accent"), row, 1)
+            table.addWidget(label(tr("cache.ways_value", ways=c["ways"])), row, 2)
+            table.addWidget(label(f"{c['line']} B"), row, 3)
+        cache.body.addLayout(table)
+        self.grid.add(cache)
+        self.finish()
+
+        self.monitor = CpuClockMonitor()
+        psutil.cpu_percent(percpu=True)
+        self.timer = QTimer(self)
+        self.timer.timeout.connect(self._tick)
+        self.timer.start(1000)
+
+    def _tick(self) -> None:
+        if not self.isVisible():
+            return
+        percent = self.monitor.percent()
+        if percent:
+            current = self.base * percent / 100
+            self.clock_value.setText(f"{current:,.0f} MHz".replace(",", " "))
+            self.multiplier.setText(f"≈ ×{current / self.bus:.1f}" if self.bus else "—")
+        for bar, value in zip(self.core_bars, psutil.cpu_percent(percpu=True), strict=False):
+            bar.set_value(value / 100, f"{value:.0f}%")
+
+
+# ---------------------------------------------------------------------------
+# Mainboard
+# ---------------------------------------------------------------------------
+class BoardPage(DetailPage):
+    def __init__(self, info: SystemInfo, cpuz_state: dict) -> None:
+        super().__init__(tr("details.board.title"), tr("details.board.intro"), "board")
+        d = info.details.get("board", {})
+
+        board = Card(tr("details.board.board"), "board")
+        board.body.addWidget(label(d.get("model") or info.board.product, "bigValue", wrap=True))
+        kv = KeyValueGrid()
+        kv.add(tr("board.manufacturer"), d.get("manufacturer") or info.board.manufacturer)
+        kv.add(tr("details.board.revision"), d.get("version") if d.get("version") not in ("x.x", "Default string") else "", tip=tr("tip.board_revision"))
+        kv.add(tr("board.chipset"), " ".join(filter(None, [d.get("chipset_vendor"), info.board.chipset])), True, tr("tip.chipset"))
+        kv.add(tr("details.board.southbridge"), d.get("southbridge"), tip=tr("tip.southbridge"))
+        chipset = (cpuz_state.get("reading") or {}).get("chipset", {})
+        for key, value in chipset.items():
+            kv.add(f"{key} (CPU-Z)", value)
+        board.body.addWidget(kv)
+        self.grid.add(board)
+
+        bios = Card(tr("details.board.bios"), "spd")
+        bios_kv = KeyValueGrid()
+        bios_kv.add(tr("details.board.bios_brand"), d.get("bios_brand"))
+        bios_kv.add(tr("details.board.bios_version"), d.get("bios_version") or info.board.bios_version, True)
+        bios_kv.add(tr("details.board.bios_date"), d.get("bios_date") or info.board.bios_date)
+        bios_kv.add("SMBIOS", d.get("smbios"), tip=tr("tip.smbios"))
+        bios.body.addWidget(bios_kv)
+        bios.body.addWidget(label(tr("details.board.bios_note"), "faint", wrap=True))
+        self.grid.add(bios)
+
+        pcie = Card(tr("details.board.graphics_bus"), "gpu")
+        nvidia = next((g.get("nvidia") for g in info.details.get("gpus", []) if g.get("nvidia")), None)
+        if nvidia:
+            gen_now, gen_max = nvidia.get("pcie.link.gen.current"), nvidia.get("pcie.link.gen.max")
+            width_now, width_max = nvidia.get("pcie.link.width.current"), nvidia.get("pcie.link.width.max")
+            pcie_kv = KeyValueGrid()
+            pcie_kv.add(tr("details.board.pcie_max"), f"PCIe {gen_max}.0 x{width_max}", True, tr("tip.pcie"))
+            pcie_kv.add(tr("details.board.pcie_now"), f"PCIe {gen_now}.0 x{width_now}", tip=tr("tip.pcie_now"))
+            pcie.body.addWidget(pcie_kv)
+            pcie.body.addWidget(label(tr("details.board.pcie_note"), "faint", wrap=True))
+        else:
+            pcie.body.addWidget(label(tr("details.board.pcie_unknown"), "muted", wrap=True))
+        self.grid.add(pcie)
+        self.finish()
+
+
+# ---------------------------------------------------------------------------
+# Memory
+# ---------------------------------------------------------------------------
+TIMING_KEYS = [
+    ("CAS# latency (CL)", "CL", "tip.cl"),
+    ("RAS# to CAS# delay (tRCD)", "tRCD", "tip.trcd"),
+    ("RAS# Precharge (tRP)", "tRP", "tip.trp"),
+    ("Cycle Time (tRAS)", "tRAS", "tip.tras"),
+    ("Bank Cycle Time (tRC)", "tRC", "tip.trc"),
+    ("Command Rate (CR)", "CR", "tip.cr"),
+]
+
+
+class MemoryPage(DetailPage):
+    read_requested = Signal()
+    update_requested = Signal()
+
+    def __init__(self, info: SystemInfo, cpuz_state: dict) -> None:
+        super().__init__(tr("details.memory.title"), tr("details.memory.intro"), "memory")
+        panel = CpuzPanel(cpuz_state)
+        panel.read_requested.connect(self.read_requested.emit)
+        panel.update_requested.connect(self.update_requested.emit)
+        self.layout_.addWidget(panel)
+
+        ram = info.ram
+        modules = info.details.get("modules", [])
+        channels = info.details.get("channels", 0)
+        general = Card(tr("details.memory.general"), "memory")
+        general.body.addWidget(label(f"{fmt.mem_size(ram.installed_bytes or ram.usable_bytes)} {ram.memory_type}", "bigValue"))
+        kv = KeyValueGrid()
+        kv.add(tr("details.memory.type"), ram.memory_type, tip=tr("tip.mem_type"))
+        kv.add(tr("details.memory.channels"), tr("details.memory.channels_value", count=channels) if channels else "", True, tr("tip.channels"))
+        kv.add(tr("details.memory.modules"), tr("ram.slots_value", used=len(modules), total=ram.total_slots))
+        kv.add(tr("details.memory.transfer"), f"{ram.configured_mhz} MT/s", tip=tr("tip.transfer"))
+        kv.add(tr("details.memory.dram_freq"), f"{ram.configured_mhz / 2:.1f} MHz" if ram.configured_mhz else "", tip=tr("tip.dram_freq"))
+        general.body.addWidget(kv)
+        self.grid.add(general)
+
+        timings = Card(tr("details.memory.timings"), "chart")
+        exact = (cpuz_state.get("reading") or {}).get("memory", {})
+        table = KeyValueGrid()
+        if exact:
+            timings.add_header_widget(Chip(tr("details.exact"), theme.ACCENT))
+            for key, short, tip in TIMING_KEYS:
+                if key in exact:
+                    table.add(short, exact[key].replace(".0", ""), short == "CL", tr(tip))
+            for key in ("Memory Frequency", "Uncore Frequency", "DRAM Frequency"):
+                if key in exact:
+                    table.add(key, exact[key])
+            timings.body.addWidget(table)
+            timings.body.addWidget(label(tr("details.memory.timings_exact_note"), "faint", wrap=True))
+        else:
+            timings.add_header_widget(Chip(tr("details.estimated"), theme.WARN))
+            part = next((m["part_timings"] for m in modules if m.get("part_timings")), {})
+            if part:
+                table.add("CL", str(part["cl"]), True, tr("tip.cl"))
+                table.add(tr("details.memory.rated"), f"{part['speed']} MT/s", tip=tr("tip.rated"))
+                latency = part["cl"] * 2000 / part["speed"]
+                table.add(tr("details.memory.latency"), f"{latency:.2f} ns", tip=tr("tip.latency"))
+                timings.body.addWidget(table)
+            timings.body.addWidget(label(tr("details.memory.timings_estimated_note"), "muted", wrap=True))
+        self.grid.add(timings)
+        self.finish()
+
+
+# ---------------------------------------------------------------------------
+# SPD
+# ---------------------------------------------------------------------------
+class SpdPage(DetailPage):
+    read_requested = Signal()
+    update_requested = Signal()
+
+    def __init__(self, info: SystemInfo, cpuz_state: dict, hide_serials: bool) -> None:
+        super().__init__(tr("details.spd.title"), tr("details.spd.intro"), "spd")
+        panel = CpuzPanel(cpuz_state)
+        panel.read_requested.connect(self.read_requested.emit)
+        panel.update_requested.connect(self.update_requested.emit)
+        self.layout_.addWidget(panel)
+
+        spd = (cpuz_state.get("reading") or {}).get("spd", [])
+        for index, module in enumerate(info.details.get("modules", [])):
+            card = Card(tr("details.spd.slot", slot=module["slot"] or index + 1), "spd")
+            if module.get("form_factor"):
+                card.add_header_widget(Chip(module["form_factor"]))
+            card.body.addWidget(label(f"{module['size_gb']:.0f} GB · {module['manufacturer']} {module['part_number']}".strip(), "bigValue", wrap=True))
+            kv = KeyValueGrid()
+            kv.add(tr("details.spd.manufacturer"), module["manufacturer"])
+            kv.add(tr("details.spd.part"), module["part_number"], tip=tr("tip.part"))
+            kv.add(tr("details.spd.serial"), tr("common.hidden") if hide_serials else module["serial"])
+            kv.add(tr("details.spd.size"), f"{module['size_gb']:.0f} GB")
+            kv.add(tr("details.spd.speed"), f"{module['speed']} MT/s", tip=tr("tip.spd_speed"))
+            kv.add(tr("details.spd.configured"), f"{module['configured']} MT/s", True)
+            kv.add(tr("details.spd.voltage"), f"{module['voltage_mv'] / 1000:.2f} V" if module["voltage_mv"] else "", tip=tr("tip.spd_voltage"))
+            kv.add(tr("details.spd.width"), f"{module['data_width']} bit" if module["data_width"] else "")
+            if module.get("part_timings"):
+                part = module["part_timings"]
+                kv.add(tr("details.spd.part_rating"), f"{part['speed']} MT/s CL{part['cl']}", tip=tr("tip.part_rating"))
+            card.body.addWidget(kv)
+
+            exact = spd[index] if index < len(spd) else None
+            if exact:
+                card.body.addWidget(label(tr("details.from_cpuz").upper(), "cardTitle"))
+                exact_kv = KeyValueGrid()
+                for key, value in exact["fields"].items():
+                    if key.lower().startswith("serial") and hide_serials:
+                        value = tr("common.hidden")
+                    exact_kv.add(key, value)
+                card.body.addWidget(exact_kv)
+                if exact["timings"]:
+                    card.body.addWidget(label(tr("details.spd.profiles").upper(), "cardTitle"))
+                    profiles = KeyValueGrid()
+                    for key, value in exact["timings"]:
+                        profiles.add(key, value, key.startswith(("XMP", "EXPO")), tr("tip.profiles"))
+                    card.body.addWidget(profiles)
+            self.grid.add(card)
+        self.finish()
+
+
+# ---------------------------------------------------------------------------
+# Graphics
+# ---------------------------------------------------------------------------
+class GpuPage(DetailPage):
+    def __init__(self, info: SystemInfo) -> None:
+        super().__init__(tr("details.gpu.title"), tr("details.gpu.intro"), "gpu")
+        self.live_cards: dict[int, dict] = {}
+        for index, gpu in enumerate(info.details.get("gpus", [])):
+            basic = next((g for g in info.gpus if g.name == gpu["name"]), None)
+            card = Card(tr("comp.gpu"), "gpu")
+            card.add_header_widget(Chip(tr("gpu.integrated") if basic and basic.integrated else tr("gpu.dedicated")))
+            card.body.addWidget(label(gpu["name"], "bigValue", wrap=True))
+            kv = KeyValueGrid()
+            kv.add(tr("details.gpu.vendor"), gpu["vendor"], tip=tr("tip.gpu_vendor"))
+            kv.add(tr("details.gpu.board_vendor"), gpu["board_vendor"], tip=tr("tip.board_vendor"))
+            kv.add(tr("details.gpu.device_id"), gpu["device_id"], tip=tr("tip.device_id"))
+            kv.add(tr("details.gpu.subsystem"), gpu["subsystem"])
+            kv.add(tr("details.gpu.revision"), gpu["revision"])
+            kv.add(tr("gpu.vram"), fmt.mem_size(basic.vram_bytes) if basic and basic.vram_bytes else "", True)
+            kv.add(tr("gpu.driver"), gpu["driver_version"])
+            nvidia = gpu.get("nvidia") or {}
+            kv.add("VBIOS", nvidia.get("vbios_version"), tip=tr("tip.vbios"))
+            if nvidia.get("clocks.max.gr"):
+                kv.add(tr("details.gpu.max_clock"), f"{nvidia['clocks.max.gr']} MHz", tip=tr("tip.gpu_max_clock"))
+                kv.add(tr("details.gpu.max_mem_clock"), f"{nvidia['clocks.max.mem']} MHz", tip=tr("tip.gpu_mem_clock"))
+            if nvidia.get("power.default_limit"):
+                kv.add(tr("details.gpu.power_limit"), f"{float(nvidia['power.default_limit']):.0f} W (max {float(nvidia['power.max_limit'] or 0):.0f} W)", tip=tr("tip.power_limit"))
+            card.body.addWidget(kv)
+            self.grid.add(card)
+
+            if nvidia:
+                live = Card(tr("details.gpu.live"), "chart")
+                live.body.addWidget(label(tr("details.gpu.live_note"), "faint", wrap=True))
+                bars = {
+                    "util": PerfBar(tr("details.gpu.utilization"), 0, "—"),
+                    "clock": PerfBar(tr("details.gpu.clock"), 0, "—"),
+                    "mem_clock": PerfBar(tr("details.gpu.mem_clock"), 0, "—"),
+                    "vram": PerfBar(tr("details.gpu.vram_used"), 0, "—"),
+                    "power": PerfBar(tr("details.gpu.power"), 0, "—"),
+                    "temp": PerfBar(tr("details.gpu.temperature"), 0, "—"),
+                    "fan": PerfBar(tr("details.gpu.fan"), 0, "—"),
+                }
+                for bar in bars.values():
+                    live.body.addWidget(bar)
+                self.live_cards[index] = bars
+                self.grid.add(live)
+            elif not basic or not basic.integrated:
+                note = Card(tr("details.gpu.live"), "chart")
+                note.body.addWidget(label(tr("details.gpu.live_unavailable"), "muted", wrap=True))
+                self.grid.add(note)
+        self.finish()
+
+        self.process: QProcess | None = None
+        if self.live_cards and nvidia_smi_path():
+            self.timer = QTimer(self)
+            self.timer.timeout.connect(self._poll)
+            self.timer.start(2000)
+
+    def _poll(self) -> None:
+        if not self.isVisible() or (self.process and self.process.state() != QProcess.ProcessState.NotRunning):
+            return
+        self.process = QProcess(self)
+        self.process.finished.connect(self._on_output)
+        fields = "utilization.gpu,clocks.gr,clocks.max.gr,clocks.mem,clocks.max.mem,memory.used,memory.total,power.draw,power.limit,temperature.gpu,fan.speed"
+        self.process.start(nvidia_smi_path(), [f"--query-gpu={fields}", "--format=csv,noheader,nounits"])
+
+    def _on_output(self) -> None:
+        text = bytes(self.process.readAllStandardOutput()).decode(errors="replace")
+        for index, line in enumerate(text.strip().splitlines()):
+            bars = self.live_cards.get(index)
+            values = [v.strip() for v in line.split(",")]
+            if not bars or len(values) < 11:
+                continue
+            number = [float(v) if v.replace(".", "", 1).isdigit() else 0.0 for v in values]
+            util, clock, clock_max, mem, mem_max, used, total, power, limit, temp, fan = number
+            bars["util"].set_value(util / 100, f"{util:.0f}%")
+            bars["clock"].set_value(clock / clock_max if clock_max else 0, f"{clock:.0f} / {clock_max:.0f} MHz")
+            bars["mem_clock"].set_value(mem / mem_max if mem_max else 0, f"{mem:.0f} / {mem_max:.0f} MHz")
+            bars["vram"].set_value(used / total if total else 0, f"{used / 1024:.1f} / {total / 1024:.1f} GB")
+            bars["power"].set_value(power / limit if limit else 0, f"{power:.0f} / {limit:.0f} W")
+            bars["temp"].set_value(temp / 100, f"{temp:.0f} °C", theme.DANGER if temp > 83 else theme.WARN if temp > 75 else None)
+            bars["fan"].set_value(fan / 100, f"{fan:.0f}%")
+
