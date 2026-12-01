@@ -10,18 +10,18 @@ from __future__ import annotations
 
 from PySide6.QtCore import Qt, QUrl, Signal
 from PySide6.QtGui import QDesktopServices
-from PySide6.QtWidgets import QFrame, QGridLayout, QHBoxLayout, QPushButton, QScrollArea, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QComboBox, QFrame, QGridLayout, QHBoxLayout, QPushButton, QScrollArea, QVBoxLayout, QWidget
 
 from ... import formatting as fmt
 from ...i18n import tr
-from ...upgrade.advisor import Analysis, Suggestion, UpgradeOption
+from ...upgrade.advisor import TARGET_RESOLUTIONS, Analysis, Suggestion, UpgradeOption
 from ...upgrade.explain import benchmark_search_url, price_search_url
 from .. import icons, theme
 from ..widgets import Card, Chip, PerfBar, label
 from .product_dialog import ProductDialog
 
 CATEGORY_ICONS = {"gpu": "gpu", "cpu": "cpu", "ram": "ram", "storage": "disk", "display": "monitor", "tip": "bolt"}
-IMPACT_COLORS = {"big": theme.ACCENT, "medium": theme.ACCENT_2, "small": theme.INFO}
+IMPACT_COLORS = {"big": theme.ACCENT, "medium": theme.ACCENT_2, "small": theme.INFO, "monitor": theme.WARN}
 KIND_COLORS = {"fix": theme.WARN, "tip": theme.INFO, "ok": theme.ACCENT_DIM}
 
 
@@ -31,6 +31,7 @@ def open_url(url: str) -> None:
 
 class UpgradePage(QScrollArea):
     update_requested = Signal()
+    target_changed = Signal(object)  # (width, height) or None for the current monitor
 
     def __init__(self, analysis: Analysis, building: bool = False, market_mismatch: bool = False) -> None:
         super().__init__()
@@ -46,6 +47,7 @@ class UpgradePage(QScrollArea):
 
         layout.addWidget(label(tr("upgrade.title"), "h1"))
         layout.addWidget(label(tr("upgrade.subtitle"), "muted", wrap=True))
+        layout.addWidget(self._target_selector())
         if analysis.db_origin != "web" or building or market_mismatch:
             layout.addWidget(self._database_banner(building, market_mismatch))
         layout.addWidget(self._bottleneck_card())
@@ -75,7 +77,46 @@ class UpgradePage(QScrollArea):
         layout.addStretch(1)
         self.setWidget(content)
 
+    def _emit_target(self) -> None:
+        data = self.combo.currentData() or ""
+        self.target_changed.emit(tuple(int(v) for v in data.split("x")) if data else None)
+
     # -- building blocks --------------------------------------------------------
+    def _target_selector(self) -> QFrame:
+        """Which resolution to analyse: the current monitor or a planned one."""
+        a = self.analysis
+        frame = QFrame()
+        frame.setObjectName("subcard")
+        if a.target_active:
+            frame.setStyleSheet(f"QFrame#subcard {{ border: 1px solid {theme.WARN}; }}")
+        row = QHBoxLayout(frame)
+        row.setContentsMargins(16, 12, 16, 12)
+        row.setSpacing(14)
+        mark = label()
+        mark.setPixmap(icons.pixmap("monitor", theme.WARN if a.target_active else theme.ACCENT, 24))
+        row.addWidget(mark, 0, Qt.AlignmentFlag.AlignTop)
+        texts = QVBoxLayout()
+        texts.setSpacing(2)
+        texts.addWidget(label(tr("target.title").upper(), "cardTitle"))
+        if a.target_active:
+            texts.addWidget(label(tr("target.active", res=fmt.resolution(a.width, a.height),
+                                     monitor=fmt.resolution(a.monitor_width, a.monitor_height)), "accent", wrap=True))
+        texts.addWidget(label(tr("target.hint"), "faint", wrap=True))
+        row.addLayout(texts, 1)
+
+        self.combo = QComboBox()
+        self.combo.setMinimumWidth(260)
+        monitor = (a.monitor_width, a.monitor_height)
+        self.combo.addItem(tr("target.monitor", res=fmt.resolution(*monitor)), "")
+        for key, w, h in TARGET_RESOLUTIONS:
+            if (w, h) != monitor:
+                self.combo.addItem(f"{key} - {fmt.resolution(w, h)}", f"{w}x{h}")
+        if a.target_active:
+            self.combo.setCurrentIndex(max(0, self.combo.findData(f"{a.width}x{a.height}")))
+        self.combo.currentIndexChanged.connect(self._emit_target)
+        row.addWidget(self.combo, 0, Qt.AlignmentFlag.AlignVCenter)
+        return frame
+
     @staticmethod
     def _section(title: str, hint: str, icon_name: str, color: str) -> QVBoxLayout:
         box = QVBoxLayout()
@@ -164,8 +205,12 @@ class UpgradePage(QScrollArea):
                 row += 1
             style = f"color:{theme.ACCENT}; font-weight:600;" if r.native else ""
             name = f"{r.label} <span style='color:{theme.FAINT}'>{fmt.resolution(r.width, r.height)}</span>"
-            if r.native:
+            if r.native and self.analysis.target_active:
+                name += f" &nbsp;<span style='color:{theme.WARN}'>● {tr('res.selected')}</span>"
+            elif r.native:
                 name += f" &nbsp;<span style='color:{theme.ACCENT}'>● {tr('res.yours')}</span>"
+            if r.monitor and self.analysis.target_active:
+                name += f" &nbsp;<span style='color:{theme.MUTED}'>● {tr('res.yours')}</span>"
             name_label = label(name)
             name_label.setStyleSheet(style)
             grid.addWidget(name_label, row, 0)
@@ -357,7 +402,8 @@ class UpgradeCard(QFrame):
             gain = label(s.gain_text, "gain", wrap=True)
             gain.setMaximumWidth(190)
             side.addWidget(gain)
-            side.addWidget(label(tr("upgrade.expected_gain"), "faint"))
+            caption = tr("target.fps_caption") if s.impact == "monitor" else tr("upgrade.expected_gain")
+            side.addWidget(label(caption, "faint"))
         if s.cost_min:
             side.addSpacing(8)
             side.addWidget(label(fmt.money_range(s.cost_min, s.cost_max, currency), "bigValue"))

@@ -2090,5 +2090,49 @@
   "label": "27\" 1440p 165-180 Hz IPS",
   "price_usd": 230,
   "price_pln": 999
+ },
+ "monitors": {
+  "1080p": {
+   "label": "24\" 1920x1080 165-180 Hz IPS",
+   "query": "monitor 24 1080p 180Hz",
+   "price_usd": 140,
+   "price_pln": 549
+  },
+  "1440p": {
+   "label": "27\" 2560x1440 165-180 Hz IPS",
+   "query": "monitor 27 1440p 180Hz",
+   "price_usd": 230,
+   "price_pln": 999
+  },
+  "4K": {
+   "label": "27-32\" 3840x2160 144-160 Hz",
+   "query": "monitor 4K 144Hz",
+   "price_usd": 400,
+   "price_pln": 1799
+  },
+  "UW-FHD": {
+   "label": "29\" 2560x1080 100 Hz",
+   "query": "monitor 2560x1080",
+   "price_usd": 200,
+   "price_pln": 799
+  },
+  "UWQHD": {
+   "label": "34\" 3440x1440 144-165 Hz",
+   "query": "monitor 34 3440x1440 165Hz",
+   "price_usd": 350,
+   "price_pln": 1499
+  },
+  "DQHD": {
+   "label": "49\" 5120x1440 144-240 Hz",
+   "query": "monitor 49 5120x1440",
+   "price_usd": 900,
+   "price_pln": 3999
+  },
+  "UW-5K": {
+   "label": "40-45\" 5120x2160 144-165 Hz",
+   "query": "monitor 5120x2160",
+   "price_usd": 1300,
+   "price_pln": 5999
+  }
  }
 }

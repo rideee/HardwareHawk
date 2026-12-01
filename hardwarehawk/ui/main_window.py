@@ -134,6 +134,7 @@ class MainWindow(QMainWindow):
         self.cpuz_reading = cpuz.load_reading()
         self.cpuz_latest: tuple[str, str] | None = None
         self.cpuz_busy = False
+        self.upgrade_target: tuple[int, int] | None = None  # planned monitor resolution (session only)
 
         self.setWindowTitle(APP_NAME)
         self.setWindowIcon(icons.logo_icon())
@@ -399,7 +400,9 @@ class MainWindow(QMainWindow):
             page.update_requested.connect(lambda: self.update_cpuz())
         gpu_page = GpuPage(self.info)
         market_mismatch = self.db.origin == "web" and (currency == "PLN") != (self.db.data.get("market", "PL") == "PL")
-        upgrade = UpgradePage(analysis, building=self.building, market_mismatch=market_mismatch)
+        upgrade_analysis = analyse(self.info, self.db, currency, self.upgrade_target) if self.upgrade_target else analysis
+        upgrade = UpgradePage(upgrade_analysis, building=self.building, market_mismatch=market_mismatch)
+        upgrade.target_changed.connect(self.set_upgrade_target)
         upgrade.update_requested.connect(self.update_database)
         host = "PC" if hide_name else self.info.os.hostname
         report = ReportPage(build_html(self.info, analysis, hide_name, self.cpuz_reading), host)
@@ -551,6 +554,10 @@ class MainWindow(QMainWindow):
             key = "cpuz.read_ok" if result.get("memory") or result.get("spd") else "cpuz.read_partial"
             self.toast.show_message(tr(key), 5000)
         self.build_pages()
+
+    def set_upgrade_target(self, target) -> None:
+        self.upgrade_target = tuple(target) if target else None
+        self.build_pages(keep="upgrade")
 
     def restart(self) -> None:
         """Start a new instance (e.g. to apply the interface scale) and close this one."""

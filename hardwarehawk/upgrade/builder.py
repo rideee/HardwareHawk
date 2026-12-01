@@ -128,7 +128,7 @@ class DatabaseBuilder:
 
         gpus, gpu_model = self._merge_gpus(th_gpus, pm_gpus)
         cpus, cpu_k = self._merge_cpus(th_cpus, pm_cpus, gpu_model)
-        extras = {key: dict(self.seed.get(key, {})) for key in ("platforms", "memory_kits", "storage", "monitor")}
+        extras = {key: dict(self.seed.get(key, {})) for key in ("platforms", "memory_kits", "storage", "monitor", "monitors")}
         fx = sources.nbp_usd_rate() if self.market == "PL" else None
         if fx:
             self.source_log.append({"name": "NBP - USD/PLN exchange rate", "url": sources.NBP_USD_URL, "ok": True, "items": 1})

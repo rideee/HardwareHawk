@@ -88,7 +88,7 @@
   "bottleneck.result": "Expected result: ~{fps} FPS on a {refresh} Hz display.",
   "bottleneck.disclaimer": "Model based on relative benchmark indexes for demanding games at high settings without upscaling. Real results depend on the game, settings and drivers.",
   "upgrade.title": "Potential upgrade",
-  "upgrade.subtitle": "Recommendations for your PC, based on gaming benchmarks and prices that HardwareHawk downloads from the internet. Expected gains are calculated for your monitor's native resolution.",
+  "upgrade.subtitle": "Recommendations for your PC, based on gaming benchmarks and prices that HardwareHawk downloads from the internet. Expected gains are calculated for the selected resolution (by default your monitor).",
   "upgrade.now": "Now",
   "upgrade.check_prices": "Check prices",
   "upgrade.benchmarks": "Benchmarks",
@@ -531,5 +531,17 @@
   "settings.scale_default": "default",
   "settings.scale_restart": "The interface scale ({value}%) is applied after HardwareHawk restarts.",
   "settings.restart_now": "Restart now",
-  "settings.restart_later": "Later"
+  "settings.restart_later": "Later",
+  "target.title": "Resolution to analyse",
+  "target.monitor": "My monitor - {res}",
+  "target.active": "Analysed for {res} instead of your monitor ({monitor}). The cost of a new monitor is listed in the upgrades.",
+  "target.hint": "Planning a different monitor? Choose a resolution - the bottleneck analysis, FPS estimates and recommendations are recalculated for it.",
+  "res.selected": "selected",
+  "impact.monitor": "Planned change",
+  "sg.display.target.title": "New monitor: {res}",
+  "sg.display.target.body": "At {res} your current PC would get about {fps} FPS in demanding games (now {fps_now} FPS at {monitor}, {change}).",
+  "sg.display.target.weak": "That is below a comfortable 60 FPS - the graphics card suggested below is needed to enjoy this resolution, or use upscaling (DLSS / FSR).",
+  "sg.display.target.ok": "Your PC handles it, but expect lower frame rates than today - check the graphics card suggestion if you want higher FPS.",
+  "sg.display.target.easier": "This resolution is lighter than your current one, so frame rates go up.",
+  "target.fps_caption": "at the new resolution"
 }

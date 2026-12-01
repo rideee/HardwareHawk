@@ -64,10 +64,27 @@ class ResolutionRow:
     cpu_cap: float
     fps: float
     bottleneck: str
-    native: bool = False
+    native: bool = False  # the resolution the analysis is for (monitor or chosen target)
+    monitor: bool = False  # the user's current monitor
 
 KIND_ORDER = {"fix": 0, "upgrade": 1, "tip": 2, "ok": 3}
-IMPACT_ORDER = {"big": 0, "medium": 1, "small": 2, "": 3}
+# "monitor" = the new monitor the user plans (chosen target resolution) - listed first.
+IMPACT_ORDER = {"monitor": -1, "big": 0, "medium": 1, "small": 2, "": 3}
+
+# Resolutions offered as an upgrade target on the "Potential upgrade" page (key = monitor class).
+TARGET_RESOLUTIONS = [
+    ("1080p", 1920, 1080),
+    ("1440p", 2560, 1440),
+    ("4K", 3840, 2160),
+    ("UW-FHD", 2560, 1080),
+    ("UWQHD", 3440, 1440),
+    ("DQHD", 5120, 1440),
+    ("UW-5K", 5120, 2160),
+]
+
+
+def target_key(width: int, height: int) -> str:
+    return next((key for key, w, h in TARGET_RESOLUTIONS if w == width and h == height), "")
 
 
 def impact_for(gain: float | None) -> str:
@@ -150,6 +167,10 @@ class Analysis:
     gpu_vram_gb: float = 0.0
     model: dict = field(default_factory=dict)
     fx: dict = field(default_factory=dict)  # {"usd_pln", "date", "vat"} used for MSRP conversion
+    target_active: bool = False  # analysed for a chosen resolution instead of the current monitor
+    monitor_width: int = 0
+    monitor_height: int = 0
+    monitor_fps: float = 0.0  # estimate at the current monitor's resolution
     suggestions: list[Suggestion] = field(default_factory=list)
 
     def of_kind(self, kind: str) -> list[Suggestion]:
@@ -218,14 +239,17 @@ def _estimate_gpu_index(info: SystemInfo) -> float:
 # Advisor
 # ---------------------------------------------------------------------------
 class UpgradeAdvisor:
-    def __init__(self, info: SystemInfo, db: HardwareDatabase, currency: str) -> None:
+    def __init__(self, info: SystemInfo, db: HardwareDatabase, currency: str, target: tuple[int, int] | None = None) -> None:
         self.info = info
         self.db = db
         self.currency = currency
         self.model = PerformanceModel(db.model)
         self.display = info.primary_display
-        self.width = self.display.width or 1920
-        self.height = self.display.height or 1080
+        self.monitor_width = self.display.width or 1920
+        self.monitor_height = self.display.height or 1080
+        # A chosen target resolution (planned monitor) replaces the current one in every calculation.
+        self.target_active = bool(target) and tuple(target) != (self.monitor_width, self.monitor_height)
+        self.width, self.height = tuple(target) if self.target_active else (self.monitor_width, self.monitor_height)
 
         gpu = info.primary_gpu
         self.gpu_vram = fmt.gib(gpu.vram_bytes)
@@ -310,21 +334,35 @@ class UpgradeAdvisor:
             gpu_vram_gb=self.gpu_vram,
             model={"gpu_k": self.model.gpu_k, "cpu_k": self.model.cpu_k, "pixel_exp": self.model.pixel_exp},
             fx=self.db.data.get("fx", {}),
+            target_active=self.target_active,
+            monitor_width=self.monitor_width,
+            monitor_height=self.monitor_height,
+            monitor_fps=self._monitor_fps(),
             suggestions=suggestions,
         )
 
+    def _monitor_fps(self) -> float:
+        return combine(self.model.gpu_cap(self.gpu_index, self.monitor_width, self.monitor_height), self.cpu_cap)
+
     def _resolution_rows(self) -> list[ResolutionRow]:
         native_group = aspect_group(self.width, self.height)
-        groups = ["16:9"] + ([native_group] if native_group != "16:9" else [])
+        monitor_group = aspect_group(self.monitor_width, self.monitor_height)
+        groups = ["16:9"] + [g for g in dict.fromkeys([native_group, monitor_group]) if g != "16:9"]
         rows: list[ResolutionRow] = []
         for group in groups:
             for label, w, h in RESOLUTION_GROUPS[group]:
                 gpu_cap = self.model.gpu_cap(self.gpu_index, w, h)
                 rows.append(ResolutionRow(label, w, h, group, gpu_cap, self.cpu_cap, combine(gpu_cap, self.cpu_cap),
-                                          classify(gpu_cap, self.cpu_cap), native=(w == self.width and h == self.height)))
+                                          classify(gpu_cap, self.cpu_cap), native=(w == self.width and h == self.height),
+                                          monitor=(w == self.monitor_width and h == self.monitor_height)))
         if not any(r.native for r in rows):
             rows.append(ResolutionRow(tr("perf.native"), self.width, self.height, native_group, self.gpu_cap, self.cpu_cap,
-                                      self.fps, classify(self.gpu_cap, self.cpu_cap), native=True))
+                                      self.fps, classify(self.gpu_cap, self.cpu_cap), native=True,
+                                      monitor=not self.target_active))
+        if self.target_active and not any(r.monitor for r in rows):
+            gpu_cap = self.model.gpu_cap(self.gpu_index, self.monitor_width, self.monitor_height)
+            rows.append(ResolutionRow(tr("perf.native"), self.monitor_width, self.monitor_height, monitor_group, gpu_cap,
+                                      self.cpu_cap, combine(gpu_cap, self.cpu_cap), classify(gpu_cap, self.cpu_cap), monitor=True))
         order = {group: i for i, group in enumerate(groups)}
         rows.sort(key=lambda r: (order.get(r.group, 9), r.width * r.height))
         return rows
@@ -526,6 +564,8 @@ class UpgradeAdvisor:
     def _display(self, bottleneck: str) -> list[Suggestion]:
         d = self.display
         results: list[Suggestion] = []
+        if self.target_active:
+            results.append(self._target_monitor())
         if d.max_refresh_hz and d.refresh_hz and d.max_refresh_hz - d.refresh_hz >= 5:
             results.append(
                 Suggestion(
@@ -568,6 +608,28 @@ class UpgradeAdvisor:
             )
         return results
 
+    def _target_monitor(self) -> Suggestion:
+        """The planned monitor for the chosen resolution, with how the current PC copes with it."""
+        key = target_key(self.width, self.height)
+        monitors = self.db.item("monitors") or HardwareDatabase.load_seed().get("monitors", {})
+        item = monitors.get(key, {})
+        res, now = self._res(), fmt.resolution(self.monitor_width, self.monitor_height)
+        monitor_fps = self._monitor_fps()
+        change = self.fps / monitor_fps - 1 if monitor_fps else 0
+        body = tr("sg.display.target.body", res=res, monitor=now, fps_now=round(monitor_fps), fps=round(self.fps), change=fmt.percent(change))
+        if self.fps < 60:
+            body += " " + tr("sg.display.target.weak", fps=round(self.fps))
+        elif change < -0.05:
+            body += " " + tr("sg.display.target.ok")
+        else:
+            body += " " + tr("sg.display.target.easier")
+        return Suggestion(
+            "display_target", "display", "upgrade", tr("sg.display.target.title", res=f"{key} {res}".strip()), body,
+            impact="monitor", current=f"{now} @ {self.display.refresh_hz} Hz", proposed=item.get("label", f"{key} {res}"),
+            gain_text=f"~{round(self.fps)} FPS", cost_min=self.price(item) or None if item else None,
+            search_query=item.get("query", item.get("label", f"monitor {res}")),
+        )
+
     # -- Drivers ----------------------------------------------------------------
     def _driver(self, bottleneck: str) -> list[Suggestion]:
         gpu = self.info.primary_gpu
@@ -585,5 +647,5 @@ class UpgradeAdvisor:
         ]
 
 
-def analyse(info: SystemInfo, db: HardwareDatabase, currency: str) -> Analysis:
-    return UpgradeAdvisor(info, db, currency).analyse()
+def analyse(info: SystemInfo, db: HardwareDatabase, currency: str, target: tuple[int, int] | None = None) -> Analysis:
+    return UpgradeAdvisor(info, db, currency, target).analyse()

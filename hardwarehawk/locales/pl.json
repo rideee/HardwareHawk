@@ -88,7 +88,7 @@
   "bottleneck.result": "Oczekiwany wynik: ~{fps} FPS na monitorze {refresh} Hz.",
   "bottleneck.disclaimer": "Model oparty na względnych indeksach z benchmarków wymagających gier na wysokich ustawieniach, bez upscalingu. Rzeczywiste wyniki zależą od gry, ustawień i sterowników.",
   "upgrade.title": "Potencjalny upgrade",
-  "upgrade.subtitle": "Rekomendacje dla Twojego komputera na podstawie benchmarków z gier i cen, które HardwareHawk sam pobiera z internetu. Zyski liczone są dla natywnej rozdzielczości Twojego monitora.",
+  "upgrade.subtitle": "Rekomendacje dla Twojego komputera na podstawie benchmarków z gier i cen, które HardwareHawk sam pobiera z internetu. Zyski liczone są dla wybranej rozdzielczości (domyślnie Twojego monitora).",
   "upgrade.now": "Teraz",
   "upgrade.check_prices": "Sprawdź ceny",
   "upgrade.benchmarks": "Benchmarki",
@@ -531,5 +531,17 @@
   "settings.scale_default": "domyślne",
   "settings.scale_restart": "Skalowanie interfejsu ({value}%) zostanie zastosowane po ponownym uruchomieniu HardwareHawk.",
   "settings.restart_now": "Uruchom ponownie teraz",
-  "settings.restart_later": "Później"
+  "settings.restart_later": "Później",
+  "target.title": "Rozdzielczość do analizy",
+  "target.monitor": "Mój monitor - {res}",
+  "target.active": "Analiza dla {res} zamiast Twojego monitora ({monitor}). Koszt nowego monitora pojawia się wśród ulepszeń.",
+  "target.hint": "Planujesz inny monitor? Wybierz rozdzielczość - analiza wąskiego gardła, szacowane FPS i rekomendacje zostaną dla niej przeliczone.",
+  "res.selected": "wybrana",
+  "impact.monitor": "Planowana zmiana",
+  "sg.display.target.title": "Nowy monitor: {res}",
+  "sg.display.target.body": "W {res} Twój obecny komputer osiągnie około {fps} FPS w wymagających grach (teraz {fps_now} FPS w {monitor}, {change}).",
+  "sg.display.target.weak": "To poniżej komfortowych 60 FPS - aby cieszyć się tą rozdzielczością, potrzebna będzie karta graficzna proponowana poniżej albo upscaling (DLSS / FSR).",
+  "sg.display.target.ok": "Komputer sobie poradzi, ale klatek będzie mniej niż teraz - jeśli chcesz więcej FPS, sprawdź propozycję karty graficznej.",
+  "sg.display.target.easier": "Ta rozdzielczość jest lżejsza od obecnej, więc liczba klatek wzrośnie.",
+  "target.fps_caption": "w nowej rozdzielczości"
 }

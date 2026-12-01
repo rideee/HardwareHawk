@@ -45,6 +45,9 @@ with an estimated FPS gain and an approximate price.
   [CPU-Z](https://www.cpuid.com/softwares/cpu-z.html) (free, by CPUID) with a UAC prompt. If CPU-Z is
   missing, HardwareHawk asks before downloading the official portable version, verifies its CPUID
   signature, and can update or remove it in Settings.
+- **Plan a new monitor**: on *Potential upgrade* choose a target resolution (1080p, 1440p, 4K, ultrawide 21:9 / 32:9) -
+  the bottleneck analysis, FPS estimates and part recommendations are recalculated for it, and the cost of a
+  matching monitor is added.
 - **Bottleneck analysis**: CPU limit vs GPU limit at your resolution, plus a table for 1080p / 1440p / 4K
   and - for ultrawide monitors - the matching 21:9 or 32:9 resolutions.
 - **Potential upgrade** tab, grouped by what each item means for you:
@@ -191,6 +194,9 @@ rozsądne pieniądze**, z szacowanym wzrostem FPS i orientacyjną ceną.
   [CPU-Z](https://www.cpuid.com/softwares/cpu-z.html) (darmowy, firmy CPUID) z oknem UAC. Jeśli CPU-Z nie ma,
   HardwareHawk pyta przed pobraniem oficjalnej wersji przenośnej, sprawdza jej podpis CPUID, a w Ustawieniach
   pozwala ją aktualizować lub usunąć.
+- **Planowanie nowego monitora**: w *Potencjalnym upgradzie* wybierasz docelową rozdzielczość (1080p, 1440p, 4K,
+  panoramiczne 21:9 / 32:9) - analiza wąskiego gardła, szacowane FPS i rekomendacje części przeliczają się dla niej,
+  a dochodzi koszt pasującego monitora.
 - **Analiza wąskiego gardła**: limit CPU i limit GPU w Twojej rozdzielczości oraz tabela dla 1080p / 1440p / 4K
   i - przy monitorach panoramicznych - odpowiednich rozdzielczości 21:9 lub 32:9.
 - Zakładka **Potencjalny upgrade** podzielona według tego, co dana pozycja dla Ciebie oznacza:
