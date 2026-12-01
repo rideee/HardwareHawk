@@ -1,0 +1,1688 @@
+{
+ "version": 2026120101,
+ "updated": "2026-12-01",
+ "notes": "Gaming indexes are relative averages compiled from public benchmark aggregates (1440p, demanding AAA titles). GPU: RTX 4090 = 100. CPU: Ryzen 7 9800X3D = 100. Prices are approximate street prices - always check current offers.",
+ "gpus": [
+  {
+   "name": "GeForce RTX 5090",
+   "match": [
+    "rtx 5090"
+   ],
+   "index": 130,
+   "vram_gb": 32,
+   "psu_w": 1000,
+   "price_usd": 2100,
+   "price_pln": 10999,
+   "available": true
+  },
+  {
+   "name": "GeForce RTX 5080",
+   "match": [
+    "rtx 5080"
+   ],
+   "index": 82,
+   "vram_gb": 16,
+   "psu_w": 850,
+   "price_usd": 1050,
+   "price_pln": 4999,
+   "available": true
+  },
+  {
+   "name": "GeForce RTX 5070 Ti",
+   "match": [
+    "rtx 5070 ti"
+   ],
+   "index": 72,
+   "vram_gb": 16,
+   "psu_w": 750,
+   "price_usd": 780,
+   "price_pln": 3699,
+   "available": true
+  },
+  {
+   "name": "GeForce RTX 5070",
+   "match": [
+    "rtx 5070"
+   ],
+   "index": 58,
+   "vram_gb": 12,
+   "psu_w": 650,
+   "price_usd": 560,
+   "price_pln": 2599,
+   "available": true
+  },
+  {
+   "name": "GeForce RTX 5060 Ti 16GB",
+   "match": [
+    "rtx 5060 ti"
+   ],
+   "index": 40,
+   "vram_gb": 16,
+   "psu_w": 600,
+   "price_usd": 440,
+   "price_pln": 1999,
+   "available": true
+  },
+  {
+   "name": "GeForce RTX 5060",
+   "match": [
+    "rtx 5060"
+   ],
+   "index": 33,
+   "vram_gb": 8,
+   "psu_w": 550,
+   "price_usd": 310,
+   "price_pln": 1399,
+   "available": true
+  },
+  {
+   "name": "Radeon RX 9070 XT",
+   "match": [
+    "rx 9070 xt"
+   ],
+   "index": 70,
+   "vram_gb": 16,
+   "psu_w": 750,
+   "price_usd": 680,
+   "price_pln": 3099,
+   "available": true
+  },
+  {
+   "name": "Radeon RX 9070",
+   "match": [
+    "rx 9070"
+   ],
+   "index": 63,
+   "vram_gb": 16,
+   "psu_w": 650,
+   "price_usd": 590,
+   "price_pln": 2699,
+   "available": true
+  },
+  {
+   "name": "Radeon RX 9060 XT 16GB",
+   "match": [
+    "rx 9060 xt"
+   ],
+   "index": 39,
+   "vram_gb": 16,
+   "psu_w": 550,
+   "price_usd": 370,
+   "price_pln": 1649,
+   "available": true
+  },
+  {
+   "name": "Intel Arc B580",
+   "match": [
+    "arc b580"
+   ],
+   "index": 29,
+   "vram_gb": 12,
+   "psu_w": 550,
+   "price_usd": 260,
+   "price_pln": 1199,
+   "available": true
+  },
+  {
+   "name": "Intel Arc B570",
+   "match": [
+    "arc b570"
+   ],
+   "index": 25,
+   "vram_gb": 10,
+   "psu_w": 500,
+   "price_usd": 230,
+   "price_pln": 999,
+   "available": true
+  },
+  {
+   "name": "GeForce RTX 4090",
+   "match": [
+    "rtx 4090"
+   ],
+   "index": 100,
+   "vram_gb": 24,
+   "psu_w": 850,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "GeForce RTX 4080 Super",
+   "match": [
+    "rtx 4080 super"
+   ],
+   "index": 77,
+   "vram_gb": 16,
+   "psu_w": 750,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "GeForce RTX 4080",
+   "match": [
+    "rtx 4080"
+   ],
+   "index": 75,
+   "vram_gb": 16,
+   "psu_w": 750,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "GeForce RTX 4070 Ti Super",
+   "match": [
+    "rtx 4070 ti super"
+   ],
+   "index": 66,
+   "vram_gb": 16,
+   "psu_w": 700,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "GeForce RTX 4070 Ti",
+   "match": [
+    "rtx 4070 ti"
+   ],
+   "index": 60,
+   "vram_gb": 12,
+   "psu_w": 700,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "GeForce RTX 4070 Super",
+   "match": [
+    "rtx 4070 super"
+   ],
+   "index": 55,
+   "vram_gb": 12,
+   "psu_w": 650,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "GeForce RTX 4070",
+   "match": [
+    "rtx 4070"
+   ],
+   "index": 47,
+   "vram_gb": 12,
+   "psu_w": 650,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "GeForce RTX 4060 Ti",
+   "match": [
+    "rtx 4060 ti"
+   ],
+   "index": 34,
+   "vram_gb": 8,
+   "psu_w": 550,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "GeForce RTX 4060",
+   "match": [
+    "rtx 4060"
+   ],
+   "index": 27,
+   "vram_gb": 8,
+   "psu_w": 550,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "GeForce RTX 3090 Ti",
+   "match": [
+    "rtx 3090 ti"
+   ],
+   "index": 56,
+   "vram_gb": 24,
+   "psu_w": 850,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "GeForce RTX 3090",
+   "match": [
+    "rtx 3090"
+   ],
+   "index": 51,
+   "vram_gb": 24,
+   "psu_w": 750,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "GeForce RTX 3080 Ti",
+   "match": [
+    "rtx 3080 ti"
+   ],
+   "index": 49,
+   "vram_gb": 12,
+   "psu_w": 750,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "GeForce RTX 3080",
+   "match": [
+    "rtx 3080"
+   ],
+   "index": 45,
+   "vram_gb": 10,
+   "psu_w": 750,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "GeForce RTX 3070 Ti",
+   "match": [
+    "rtx 3070 ti"
+   ],
+   "index": 37,
+   "vram_gb": 8,
+   "psu_w": 750,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "GeForce RTX 3070",
+   "match": [
+    "rtx 3070"
+   ],
+   "index": 34,
+   "vram_gb": 8,
+   "psu_w": 650,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "GeForce RTX 3060 Ti",
+   "match": [
+    "rtx 3060 ti"
+   ],
+   "index": 30,
+   "vram_gb": 8,
+   "psu_w": 600,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "GeForce RTX 3060",
+   "match": [
+    "rtx 3060"
+   ],
+   "index": 22,
+   "vram_gb": 12,
+   "psu_w": 550,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "GeForce RTX 3050",
+   "match": [
+    "rtx 3050"
+   ],
+   "index": 15,
+   "vram_gb": 8,
+   "psu_w": 450,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "GeForce RTX 2080 Ti",
+   "match": [
+    "rtx 2080 ti"
+   ],
+   "index": 33,
+   "vram_gb": 11,
+   "psu_w": 650,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "GeForce RTX 2080 Super",
+   "match": [
+    "rtx 2080 super"
+   ],
+   "index": 26,
+   "vram_gb": 8,
+   "psu_w": 650,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "GeForce RTX 2080",
+   "match": [
+    "rtx 2080"
+   ],
+   "index": 24,
+   "vram_gb": 8,
+   "psu_w": 650,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "GeForce RTX 2070 Super",
+   "match": [
+    "rtx 2070 super"
+   ],
+   "index": 22,
+   "vram_gb": 8,
+   "psu_w": 650,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "GeForce RTX 2070",
+   "match": [
+    "rtx 2070"
+   ],
+   "index": 19,
+   "vram_gb": 8,
+   "psu_w": 550,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "GeForce RTX 2060 Super",
+   "match": [
+    "rtx 2060 super"
+   ],
+   "index": 18,
+   "vram_gb": 8,
+   "psu_w": 550,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "GeForce RTX 2060",
+   "match": [
+    "rtx 2060"
+   ],
+   "index": 16,
+   "vram_gb": 6,
+   "psu_w": 500,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "GeForce GTX 1080 Ti",
+   "match": [
+    "gtx 1080 ti"
+   ],
+   "index": 21,
+   "vram_gb": 11,
+   "psu_w": 600,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "GeForce GTX 1080",
+   "match": [
+    "gtx 1080"
+   ],
+   "index": 16,
+   "vram_gb": 8,
+   "psu_w": 500,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "GeForce GTX 1070 Ti",
+   "match": [
+    "gtx 1070 ti"
+   ],
+   "index": 14.5,
+   "vram_gb": 8,
+   "psu_w": 500,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "GeForce GTX 1070",
+   "match": [
+    "gtx 1070"
+   ],
+   "index": 13,
+   "vram_gb": 8,
+   "psu_w": 500,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "GeForce GTX 1660 Ti",
+   "match": [
+    "gtx 1660 ti"
+   ],
+   "index": 12,
+   "vram_gb": 6,
+   "psu_w": 450,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "GeForce GTX 1660 Super",
+   "match": [
+    "gtx 1660 super"
+   ],
+   "index": 12,
+   "vram_gb": 6,
+   "psu_w": 450,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "GeForce GTX 1660",
+   "match": [
+    "gtx 1660"
+   ],
+   "index": 11,
+   "vram_gb": 6,
+   "psu_w": 450,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "GeForce GTX 1650 Super",
+   "match": [
+    "gtx 1650 super"
+   ],
+   "index": 9,
+   "vram_gb": 4,
+   "psu_w": 350,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "GeForce GTX 1650",
+   "match": [
+    "gtx 1650"
+   ],
+   "index": 7,
+   "vram_gb": 4,
+   "psu_w": 300,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "GeForce GTX 1060",
+   "match": [
+    "gtx 1060"
+   ],
+   "index": 9.5,
+   "vram_gb": 6,
+   "psu_w": 400,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "GeForce GTX 1050 Ti",
+   "match": [
+    "gtx 1050 ti"
+   ],
+   "index": 5.5,
+   "vram_gb": 4,
+   "psu_w": 300,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "GeForce GTX 970",
+   "match": [
+    "gtx 970"
+   ],
+   "index": 7.5,
+   "vram_gb": 4,
+   "psu_w": 450,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Radeon RX 7900 XTX",
+   "match": [
+    "rx 7900 xtx"
+   ],
+   "index": 76,
+   "vram_gb": 24,
+   "psu_w": 850,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Radeon RX 7900 XT",
+   "match": [
+    "rx 7900 xt"
+   ],
+   "index": 66,
+   "vram_gb": 20,
+   "psu_w": 750,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Radeon RX 7900 GRE",
+   "match": [
+    "rx 7900 gre"
+   ],
+   "index": 54,
+   "vram_gb": 16,
+   "psu_w": 700,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Radeon RX 7800 XT",
+   "match": [
+    "rx 7800 xt"
+   ],
+   "index": 49,
+   "vram_gb": 16,
+   "psu_w": 700,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Radeon RX 7700 XT",
+   "match": [
+    "rx 7700 xt"
+   ],
+   "index": 41,
+   "vram_gb": 12,
+   "psu_w": 650,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Radeon RX 7600 XT",
+   "match": [
+    "rx 7600 xt"
+   ],
+   "index": 27,
+   "vram_gb": 16,
+   "psu_w": 600,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Radeon RX 7600",
+   "match": [
+    "rx 7600"
+   ],
+   "index": 26,
+   "vram_gb": 8,
+   "psu_w": 550,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Radeon RX 6950 XT",
+   "match": [
+    "rx 6950 xt"
+   ],
+   "index": 52,
+   "vram_gb": 16,
+   "psu_w": 850,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Radeon RX 6900 XT",
+   "match": [
+    "rx 6900 xt"
+   ],
+   "index": 47,
+   "vram_gb": 16,
+   "psu_w": 850,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Radeon RX 6800 XT",
+   "match": [
+    "rx 6800 xt"
+   ],
+   "index": 44,
+   "vram_gb": 16,
+   "psu_w": 750,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Radeon RX 6800",
+   "match": [
+    "rx 6800"
+   ],
+   "index": 38,
+   "vram_gb": 16,
+   "psu_w": 650,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Radeon RX 6750 XT",
+   "match": [
+    "rx 6750 xt"
+   ],
+   "index": 33,
+   "vram_gb": 12,
+   "psu_w": 650,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Radeon RX 6700 XT",
+   "match": [
+    "rx 6700 xt"
+   ],
+   "index": 30,
+   "vram_gb": 12,
+   "psu_w": 650,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Radeon RX 6650 XT",
+   "match": [
+    "rx 6650 xt"
+   ],
+   "index": 25,
+   "vram_gb": 8,
+   "psu_w": 500,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Radeon RX 6600 XT",
+   "match": [
+    "rx 6600 xt"
+   ],
+   "index": 22,
+   "vram_gb": 8,
+   "psu_w": 500,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Radeon RX 6600",
+   "match": [
+    "rx 6600"
+   ],
+   "index": 19,
+   "vram_gb": 8,
+   "psu_w": 450,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Radeon RX 6500 XT",
+   "match": [
+    "rx 6500 xt"
+   ],
+   "index": 8,
+   "vram_gb": 4,
+   "psu_w": 400,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Radeon RX 5700 XT",
+   "match": [
+    "rx 5700 xt"
+   ],
+   "index": 20,
+   "vram_gb": 8,
+   "psu_w": 600,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Radeon RX 5700",
+   "match": [
+    "rx 5700"
+   ],
+   "index": 18,
+   "vram_gb": 8,
+   "psu_w": 550,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Radeon RX 5600 XT",
+   "match": [
+    "rx 5600 xt"
+   ],
+   "index": 15,
+   "vram_gb": 6,
+   "psu_w": 550,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Radeon RX 580",
+   "match": [
+    "rx 580",
+    "rx 590"
+   ],
+   "index": 8.5,
+   "vram_gb": 8,
+   "psu_w": 500,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Intel Arc A770",
+   "match": [
+    "arc a770"
+   ],
+   "index": 22,
+   "vram_gb": 16,
+   "psu_w": 650,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Intel Arc A750",
+   "match": [
+    "arc a750"
+   ],
+   "index": 20,
+   "vram_gb": 8,
+   "psu_w": 600,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Radeon 780M (iGPU)",
+   "match": [
+    "780m",
+    "890m"
+   ],
+   "index": 8,
+   "vram_gb": 0,
+   "psu_w": 0,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Radeon 680M (iGPU)",
+   "match": [
+    "680m"
+   ],
+   "index": 6.5,
+   "vram_gb": 0,
+   "psu_w": 0,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Radeon Graphics (iGPU)",
+   "match": [
+    "radeon graphics",
+    "vega 8",
+    "vega 11"
+   ],
+   "index": 4,
+   "vram_gb": 0,
+   "psu_w": 0,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Intel Iris Xe (iGPU)",
+   "match": [
+    "iris xe",
+    "arc graphics"
+   ],
+   "index": 3,
+   "vram_gb": 0,
+   "psu_w": 0,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Intel UHD (iGPU)",
+   "match": [
+    "uhd graphics",
+    "hd graphics"
+   ],
+   "index": 1.5,
+   "vram_gb": 0,
+   "psu_w": 0,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  }
+ ],
+ "cpus": [
+  {
+   "name": "Ryzen 7 9800X3D",
+   "match": [
+    "9800x3d"
+   ],
+   "index": 100,
+   "socket": "AM5",
+   "memory": "DDR5",
+   "price_usd": 460,
+   "price_pln": 2099,
+   "available": true
+  },
+  {
+   "name": "Ryzen 9 9950X3D",
+   "match": [
+    "9950x3d"
+   ],
+   "index": 99,
+   "socket": "AM5",
+   "memory": "DDR5",
+   "price_usd": 680,
+   "price_pln": 2999,
+   "available": true
+  },
+  {
+   "name": "Ryzen 9 9900X3D",
+   "match": [
+    "9900x3d"
+   ],
+   "index": 93,
+   "socket": "AM5",
+   "memory": "DDR5",
+   "price_usd": 560,
+   "price_pln": 2499,
+   "available": true
+  },
+  {
+   "name": "Ryzen 7 7800X3D",
+   "match": [
+    "7800x3d"
+   ],
+   "index": 89,
+   "socket": "AM5",
+   "memory": "DDR5",
+   "price_usd": 370,
+   "price_pln": 1649,
+   "available": true
+  },
+  {
+   "name": "Ryzen 9 7950X3D",
+   "match": [
+    "7950x3d"
+   ],
+   "index": 88,
+   "socket": "AM5",
+   "memory": "DDR5",
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Ryzen 9 9950X",
+   "match": [
+    "9950x"
+   ],
+   "index": 82,
+   "socket": "AM5",
+   "memory": "DDR5",
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Ryzen 9 9900X",
+   "match": [
+    "9900x"
+   ],
+   "index": 80,
+   "socket": "AM5",
+   "memory": "DDR5",
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Ryzen 7 9700X",
+   "match": [
+    "9700x"
+   ],
+   "index": 80,
+   "socket": "AM5",
+   "memory": "DDR5",
+   "price_usd": 300,
+   "price_pln": 1299,
+   "available": true
+  },
+  {
+   "name": "Ryzen 5 9600X",
+   "match": [
+    "9600x"
+   ],
+   "index": 77,
+   "socket": "AM5",
+   "memory": "DDR5",
+   "price_usd": 200,
+   "price_pln": 849,
+   "available": true
+  },
+  {
+   "name": "Ryzen 9 7950X",
+   "match": [
+    "7950x"
+   ],
+   "index": 80,
+   "socket": "AM5",
+   "memory": "DDR5",
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Ryzen 7 7700X",
+   "match": [
+    "7700x",
+    "7700"
+   ],
+   "index": 77,
+   "socket": "AM5",
+   "memory": "DDR5",
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Ryzen 5 7600X",
+   "match": [
+    "7600x"
+   ],
+   "index": 74,
+   "socket": "AM5",
+   "memory": "DDR5",
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Ryzen 5 7600",
+   "match": [
+    "7600"
+   ],
+   "index": 72,
+   "socket": "AM5",
+   "memory": "DDR5",
+   "price_usd": 175,
+   "price_pln": 749,
+   "available": true
+  },
+  {
+   "name": "Ryzen 5 7500F",
+   "match": [
+    "7500f"
+   ],
+   "index": 70,
+   "socket": "AM5",
+   "memory": "DDR5",
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Ryzen 7 5800X3D",
+   "match": [
+    "5800x3d"
+   ],
+   "index": 75,
+   "socket": "AM4",
+   "memory": "DDR4",
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Ryzen 7 5700X3D",
+   "match": [
+    "5700x3d"
+   ],
+   "index": 72,
+   "socket": "AM4",
+   "memory": "DDR4",
+   "price_usd": 210,
+   "price_pln": 899,
+   "available": true
+  },
+  {
+   "name": "Ryzen 9 5950X",
+   "match": [
+    "5950x"
+   ],
+   "index": 64,
+   "socket": "AM4",
+   "memory": "DDR4",
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Ryzen 9 5900X",
+   "match": [
+    "5900x"
+   ],
+   "index": 64,
+   "socket": "AM4",
+   "memory": "DDR4",
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Ryzen 7 5800X",
+   "match": [
+    "5800x"
+   ],
+   "index": 63,
+   "socket": "AM4",
+   "memory": "DDR4",
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Ryzen 7 5700X",
+   "match": [
+    "5700x"
+   ],
+   "index": 61,
+   "socket": "AM4",
+   "memory": "DDR4",
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Ryzen 5 5600X",
+   "match": [
+    "5600x"
+   ],
+   "index": 60,
+   "socket": "AM4",
+   "memory": "DDR4",
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Ryzen 5 5600",
+   "match": [
+    "5600"
+   ],
+   "index": 58,
+   "socket": "AM4",
+   "memory": "DDR4",
+   "price_usd": 95,
+   "price_pln": 399,
+   "available": true
+  },
+  {
+   "name": "Ryzen 5 5500",
+   "match": [
+    "5500"
+   ],
+   "index": 50,
+   "socket": "AM4",
+   "memory": "DDR4",
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Ryzen 9 3900X",
+   "match": [
+    "3900x"
+   ],
+   "index": 49,
+   "socket": "AM4",
+   "memory": "DDR4",
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Ryzen 7 3700X",
+   "match": [
+    "3700x",
+    "3800x"
+   ],
+   "index": 48,
+   "socket": "AM4",
+   "memory": "DDR4",
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Ryzen 5 3600",
+   "match": [
+    "3600x",
+    "3600"
+   ],
+   "index": 46,
+   "socket": "AM4",
+   "memory": "DDR4",
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Ryzen 7 2700X",
+   "match": [
+    "2700x",
+    "2700"
+   ],
+   "index": 38,
+   "socket": "AM4",
+   "memory": "DDR4",
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Ryzen 5 2600",
+   "match": [
+    "2600x",
+    "2600"
+   ],
+   "index": 36,
+   "socket": "AM4",
+   "memory": "DDR4",
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Ryzen 5 1600",
+   "match": [
+    "1600x",
+    "1600"
+   ],
+   "index": 30,
+   "socket": "AM4",
+   "memory": "DDR4",
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Core Ultra 9 285K",
+   "match": [
+    "285k"
+   ],
+   "index": 84,
+   "socket": "LGA1851",
+   "memory": "DDR5",
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Core Ultra 7 265K",
+   "match": [
+    "265k"
+   ],
+   "index": 82,
+   "socket": "LGA1851",
+   "memory": "DDR5",
+   "price_usd": 290,
+   "price_pln": 1249,
+   "available": true
+  },
+  {
+   "name": "Core Ultra 5 245K",
+   "match": [
+    "245k"
+   ],
+   "index": 76,
+   "socket": "LGA1851",
+   "memory": "DDR5",
+   "price_usd": 230,
+   "price_pln": 999,
+   "available": true
+  },
+  {
+   "name": "Core i9-14900K",
+   "match": [
+    "14900k"
+   ],
+   "index": 88,
+   "socket": "LGA1700",
+   "memory": "DDR4/DDR5",
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Core i7-14700K",
+   "match": [
+    "14700k"
+   ],
+   "index": 85,
+   "socket": "LGA1700",
+   "memory": "DDR4/DDR5",
+   "price_usd": 330,
+   "price_pln": 1449,
+   "available": true
+  },
+  {
+   "name": "Core i5-14600K",
+   "match": [
+    "14600k"
+   ],
+   "index": 80,
+   "socket": "LGA1700",
+   "memory": "DDR4/DDR5",
+   "price_usd": 210,
+   "price_pln": 899,
+   "available": true
+  },
+  {
+   "name": "Core i5-14400F",
+   "match": [
+    "14400"
+   ],
+   "index": 67,
+   "socket": "LGA1700",
+   "memory": "DDR4/DDR5",
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Core i9-13900K",
+   "match": [
+    "13900k"
+   ],
+   "index": 86,
+   "socket": "LGA1700",
+   "memory": "DDR4/DDR5",
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Core i7-13700K",
+   "match": [
+    "13700k"
+   ],
+   "index": 82,
+   "socket": "LGA1700",
+   "memory": "DDR4/DDR5",
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Core i5-13600K",
+   "match": [
+    "13600k"
+   ],
+   "index": 78,
+   "socket": "LGA1700",
+   "memory": "DDR4/DDR5",
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Core i5-13400F",
+   "match": [
+    "13400"
+   ],
+   "index": 66,
+   "socket": "LGA1700",
+   "memory": "DDR4/DDR5",
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Core i9-12900K",
+   "match": [
+    "12900k"
+   ],
+   "index": 78,
+   "socket": "LGA1700",
+   "memory": "DDR4/DDR5",
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Core i7-12700K",
+   "match": [
+    "12700k"
+   ],
+   "index": 75,
+   "socket": "LGA1700",
+   "memory": "DDR4/DDR5",
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Core i5-12600K",
+   "match": [
+    "12600k"
+   ],
+   "index": 72,
+   "socket": "LGA1700",
+   "memory": "DDR4/DDR5",
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Core i5-12400F",
+   "match": [
+    "12400"
+   ],
+   "index": 64,
+   "socket": "LGA1700",
+   "memory": "DDR4/DDR5",
+   "price_usd": 100,
+   "price_pln": 429,
+   "available": true
+  },
+  {
+   "name": "Core i3-12100F",
+   "match": [
+    "12100"
+   ],
+   "index": 55,
+   "socket": "LGA1700",
+   "memory": "DDR4/DDR5",
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Core i9-11900K",
+   "match": [
+    "11900k"
+   ],
+   "index": 63,
+   "socket": "LGA1200",
+   "memory": "DDR4",
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Core i5-11400F",
+   "match": [
+    "11400"
+   ],
+   "index": 54,
+   "socket": "LGA1200",
+   "memory": "DDR4",
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Core i9-10900K",
+   "match": [
+    "10900k"
+   ],
+   "index": 60,
+   "socket": "LGA1200",
+   "memory": "DDR4",
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Core i7-10700K",
+   "match": [
+    "10700k",
+    "10700"
+   ],
+   "index": 57,
+   "socket": "LGA1200",
+   "memory": "DDR4",
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Core i5-10600K",
+   "match": [
+    "10600k"
+   ],
+   "index": 53,
+   "socket": "LGA1200",
+   "memory": "DDR4",
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Core i5-10400F",
+   "match": [
+    "10400"
+   ],
+   "index": 50,
+   "socket": "LGA1200",
+   "memory": "DDR4",
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Core i9-9900K",
+   "match": [
+    "9900k"
+   ],
+   "index": 55,
+   "socket": "LGA1151",
+   "memory": "DDR4",
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Core i7-9700K",
+   "match": [
+    "9700k"
+   ],
+   "index": 53,
+   "socket": "LGA1151",
+   "memory": "DDR4",
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Core i7-8700K",
+   "match": [
+    "8700k",
+    "8700"
+   ],
+   "index": 50,
+   "socket": "LGA1151",
+   "memory": "DDR4",
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Core i5-9600K",
+   "match": [
+    "9600k"
+   ],
+   "index": 47,
+   "socket": "LGA1151",
+   "memory": "DDR4",
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Core i5-8400",
+   "match": [
+    "8400",
+    "9400"
+   ],
+   "index": 42,
+   "socket": "LGA1151",
+   "memory": "DDR4",
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Core i7-7700K",
+   "match": [
+    "7700k"
+   ],
+   "index": 42,
+   "socket": "LGA1151",
+   "memory": "DDR4",
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Core i7-6700K",
+   "match": [
+    "6700k",
+    "6700"
+   ],
+   "index": 38,
+   "socket": "LGA1151",
+   "memory": "DDR4",
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  },
+  {
+   "name": "Core i7-4790K",
+   "match": [
+    "4790k",
+    "4770k"
+   ],
+   "index": 30,
+   "socket": "LGA1150",
+   "memory": "DDR3",
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false
+  }
+ ],
+ "platforms": {
+  "AM5": {
+   "label": "AMD AM5 (B650 / B850)",
+   "board_usd": 160,
+   "board_pln": 699,
+   "memory": "DDR5"
+  },
+  "LGA1851": {
+   "label": "Intel LGA1851 (B860 / Z890)",
+   "board_usd": 170,
+   "board_pln": 749,
+   "memory": "DDR5"
+  },
+  "LGA1700": {
+   "label": "Intel LGA1700 (B760)",
+   "board_usd": 130,
+   "board_pln": 549,
+   "memory": "DDR5"
+  }
+ },
+ "memory_kits": {
+  "DDR5": {
+   "label": "32 GB (2x16) DDR5-6000 CL30",
+   "price_usd": 260,
+   "price_pln": 1149
+  },
+  "DDR4": {
+   "label": "32 GB (2x16) DDR4-3600 CL16",
+   "price_usd": 150,
+   "price_pln": 649
+  }
+ },
+ "storage": {
+  "label": "2 TB NVMe PCIe 4.0 SSD",
+  "price_usd": 150,
+  "price_pln": 649
+ },
+ "monitor": {
+  "label": "27\" 1440p 165-180 Hz IPS",
+  "price_usd": 230,
+  "price_pln": 999
+ }
+}

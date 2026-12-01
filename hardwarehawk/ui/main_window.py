@@ -1,0 +1,312 @@
+"""Main application window: sidebar navigation + stacked pages."""
+
+from __future__ import annotations
+
+import ctypes
+import logging
+
+from PySide6.QtCore import QEasingCurve, QPropertyAnimation, Qt, QThread, QTimer, Signal
+from PySide6.QtWidgets import (
+    QButtonGroup,
+    QGraphicsOpacityEffect,
+    QHBoxLayout,
+    QLabel,
+    QMainWindow,
+    QPushButton,
+    QStackedWidget,
+    QVBoxLayout,
+    QWidget,
+)
+
+from .. import APP_NAME, __version__, i18n
+from ..hardware.detector import detect_system
+from ..hardware.models import SystemInfo
+from ..i18n import tr
+from ..report.html_report import build_html
+from ..settings import AppSettings
+from ..upgrade.advisor import analyse
+from ..upgrade.database import HardwareDatabase, fetch_online
+from . import icons, theme
+from .pages.overview import OverviewPage
+from .pages.report import ReportPage
+from .pages.settings_page import SettingsPage
+from .pages.upgrade import UpgradePage
+from .widgets import Spinner, label
+
+log = logging.getLogger(__name__)
+
+NAV_ITEMS = [("overview", "nav.overview"), ("upgrade", "nav.upgrade"), ("report", "nav.report"), ("settings", "nav.settings")]
+
+
+class Worker(QThread):
+    """Runs a callable off the UI thread and emits its result (or the exception)."""
+
+    done = Signal(object)
+
+    def __init__(self, func, parent=None) -> None:
+        super().__init__(parent)
+        self.func = func
+
+    def run(self) -> None:
+        try:
+            result = self.func()
+        except Exception as error:  # noqa: BLE001 - forwarded to the UI
+            log.exception("Background task failed")
+            result = error
+        self.done.emit(result)
+
+
+class Toast(QLabel):
+    """Small transient notification in the bottom-right corner."""
+
+    def __init__(self, parent: QWidget) -> None:
+        super().__init__(parent)
+        self.setStyleSheet(
+            f"background:{theme.SURFACE_3}; color:{theme.TEXT}; border:1px solid {theme.ACCENT_DIM};"
+            "border-radius:10px; padding:10px 16px; font-size:13px;"
+        )
+        self.effect = QGraphicsOpacityEffect(self)
+        self.setGraphicsEffect(self.effect)
+        self.animation = QPropertyAnimation(self.effect, b"opacity", self)
+        self.animation.setEasingCurve(QEasingCurve.Type.OutCubic)
+        self.timer = QTimer(self)
+        self.timer.setSingleShot(True)
+        self.timer.timeout.connect(self._fade_out)
+        self.hide()
+
+    def show_message(self, text: str, msec: int = 3800) -> None:
+        self.setText(text)
+        self.adjustSize()
+        parent = self.parentWidget()
+        self.move(parent.width() - self.width() - 28, parent.height() - self.height() - 28)
+        self.raise_()
+        self.show()
+        self.animation.stop()
+        self.animation.setDuration(220)
+        self.animation.setStartValue(0.0)
+        self.animation.setEndValue(1.0)
+        self.animation.start()
+        self.timer.start(msec)
+
+    def _fade_out(self) -> None:
+        self.animation.setDuration(500)
+        self.animation.setStartValue(1.0)
+        self.animation.setEndValue(0.0)
+        self.animation.finished.connect(self.hide, Qt.ConnectionType.SingleShotConnection)
+        self.animation.start()
+
+
+class MainWindow(QMainWindow):
+    def __init__(self, settings: AppSettings) -> None:
+        super().__init__()
+        self.settings = settings
+        self.db = HardwareDatabase.load()
+        self.info: SystemInfo | None = None
+        self._workers: list[Worker] = []
+        self._auto_update_done = False
+
+        self.setWindowTitle(APP_NAME)
+        self.setWindowIcon(icons.logo_icon())
+        self.resize(1440, 920)
+        self.setMinimumSize(1020, 680)
+
+        root = QWidget()
+        root.setObjectName("root")
+        layout = QHBoxLayout(root)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(0)
+        layout.addWidget(self._build_sidebar())
+        self.stack = QStackedWidget()
+        layout.addWidget(self.stack, 1)
+        self.setCentralWidget(root)
+        self.toast = Toast(root)
+
+        self.loading = self._build_loading()
+        self.stack.addWidget(self.loading)
+        self.pages: dict[str, QWidget] = {}
+        self.start_scan()
+
+    # -- window chrome --------------------------------------------------------
+    def showEvent(self, event) -> None:  # noqa: N802
+        super().showEvent(event)
+        self._apply_dark_title_bar()
+
+    def _apply_dark_title_bar(self) -> None:
+        """Ask DWM for a dark title bar matching the sidebar colour (Windows 10 20H1+ / 11)."""
+        try:
+            hwnd = int(self.winId())
+            dark = ctypes.c_int(1)
+            ctypes.windll.dwmapi.DwmSetWindowAttribute(hwnd, 20, ctypes.byref(dark), ctypes.sizeof(dark))
+            color = theme.SIDEBAR.lstrip("#")
+            colorref = ctypes.c_int(int(color[4:6] + color[2:4] + color[0:2], 16))  # 0x00BBGGRR
+            ctypes.windll.dwmapi.DwmSetWindowAttribute(hwnd, 35, ctypes.byref(colorref), ctypes.sizeof(colorref))
+        except (OSError, AttributeError):
+            pass
+
+    # -- sidebar --------------------------------------------------------------
+    def _build_sidebar(self) -> QWidget:
+        sidebar = QWidget()
+        sidebar.setObjectName("sidebar")
+        sidebar.setFixedWidth(236)
+        layout = QVBoxLayout(sidebar)
+        layout.setContentsMargins(16, 22, 16, 18)
+        layout.setSpacing(6)
+
+        brand = QHBoxLayout()
+        brand.setSpacing(10)
+        logo = QLabel()
+        logo.setPixmap(icons.logo_pixmap(38))
+        brand.addWidget(logo)
+        name = QLabel(f"<span style='font-size:19px; font-weight:700'>Hardware</span>"
+                      f"<span style='font-size:19px; font-weight:700; color:{theme.ACCENT}'>Hawk</span>")
+        brand.addWidget(name)
+        brand.addStretch(1)
+        layout.addLayout(brand)
+        self.tagline = label(tr("app.tagline"), "faint")
+        self.tagline.setContentsMargins(4, 0, 0, 0)
+        layout.addWidget(self.tagline)
+        layout.addSpacing(22)
+
+        self.nav_group = QButtonGroup(self)
+        self.nav_group.setExclusive(True)
+        self.nav_buttons: dict[str, QPushButton] = {}
+        for key, text_key in NAV_ITEMS:
+            button = QPushButton(tr(text_key))
+            button.setObjectName("nav")
+            button.setCheckable(True)
+            button.setIcon(icons.icon(key, theme.MUTED, theme.ACCENT))
+            button.setCursor(Qt.CursorShape.PointingHandCursor)
+            button.clicked.connect(lambda _=False, k=key: self.show_page(k))
+            button.setEnabled(False)
+            self.nav_group.addButton(button)
+            self.nav_buttons[key] = button
+            layout.addWidget(button)
+        layout.addStretch(1)
+
+        self.rescan_btn = QPushButton(tr("nav.rescan"))
+        self.rescan_btn.setObjectName("ghost")
+        self.rescan_btn.setIcon(icons.icon("refresh", theme.MUTED))
+        self.rescan_btn.clicked.connect(self.start_scan)
+        layout.addWidget(self.rescan_btn)
+        layout.addSpacing(8)
+        layout.addWidget(label(f"v{__version__}", "faint"))
+        return sidebar
+
+    def _retranslate_sidebar(self) -> None:
+        self.tagline.setText(tr("app.tagline"))
+        for key, text_key in NAV_ITEMS:
+            self.nav_buttons[key].setText(tr(text_key))
+        self.rescan_btn.setText(tr("nav.rescan"))
+        self.loading_text.setText(tr("loading.title"))
+        self.loading_sub.setText(tr("loading.subtitle"))
+
+    def _build_loading(self) -> QWidget:
+        page = QWidget()
+        page.setObjectName("page")
+        layout = QVBoxLayout(page)
+        layout.addStretch(1)
+        layout.addWidget(Spinner(64), 0, Qt.AlignmentFlag.AlignCenter)
+        layout.addSpacing(16)
+        self.loading_text = label(tr("loading.title"), "h2")
+        self.loading_sub = label(tr("loading.subtitle"), "muted")
+        layout.addWidget(self.loading_text, 0, Qt.AlignmentFlag.AlignCenter)
+        layout.addWidget(self.loading_sub, 0, Qt.AlignmentFlag.AlignCenter)
+        layout.addStretch(1)
+        return page
+
+    # -- background work --------------------------------------------------------
+    def _run(self, func, callback) -> None:
+        worker = Worker(func, self)
+        worker.done.connect(callback)
+        worker.finished.connect(lambda: self._workers.remove(worker) if worker in self._workers else None)
+        self._workers.append(worker)
+        worker.start()
+
+    def start_scan(self) -> None:
+        for button in self.nav_buttons.values():
+            button.setEnabled(False)
+        self.rescan_btn.setEnabled(False)
+        self.stack.setCurrentWidget(self.loading)
+        self._run(detect_system, self._on_scan_done)
+
+    def _on_scan_done(self, result) -> None:
+        self.rescan_btn.setEnabled(True)
+        if isinstance(result, Exception):
+            self.loading_text.setText(tr("loading.failed"))
+            self.loading_sub.setText(str(result))
+            return
+        self.info = result
+        for button in self.nav_buttons.values():
+            button.setEnabled(True)
+        self.build_pages(keep="overview" if not self.pages else None)
+        if self.settings.auto_update_db and not self._auto_update_done:
+            self._auto_update_done = True
+            self.update_database(silent=True)
+
+    def update_database(self, silent: bool = False) -> None:
+        if not silent:
+            self.toast.show_message(tr("db.checking"))
+        self._run(lambda: fetch_online(self.db.version), lambda result: self._on_db_fetched(result, silent))
+
+    def _on_db_fetched(self, result, silent: bool) -> None:
+        if isinstance(result, Exception):
+            result = (None, "error")
+        db, status = result
+        if db is not None:
+            self.db = db
+            self.build_pages()
+            self.toast.show_message(tr("db.updated", updated=db.updated))
+        elif not silent:
+            self.toast.show_message(tr("db.current") if status == "current" else tr("db.error"))
+        settings_page = self.pages.get("settings")
+        if isinstance(settings_page, SettingsPage):
+            settings_page.set_db_info(self._db_info())
+
+    def _db_info(self) -> str:
+        source = tr("db.source_online") if self.db.source == "online" else tr("db.source_bundled")
+        return tr("db.footer", updated=self.db.updated, source=source)
+
+    # -- pages -----------------------------------------------------------------
+    def current_page_key(self) -> str:
+        widget = self.stack.currentWidget()
+        return next((key for key, page in self.pages.items() if page is widget), "overview")
+
+    def build_pages(self, keep: str | None = None) -> None:
+        """(Re)create every page from the cached scan - used after scans, language or data changes."""
+        if self.info is None:
+            return
+        target = keep or self.current_page_key()
+        currency = self.settings.effective_currency()
+        analysis = analyse(self.info, self.db, currency)
+        hide_name = self.settings.hide_pc_name
+
+        for page in self.pages.values():
+            self.stack.removeWidget(page)
+            page.deleteLater()
+        overview = OverviewPage(self.info, analysis, hide_name)
+        upgrade = UpgradePage(analysis, self.db.source)
+        upgrade.update_requested.connect(self.update_database)
+        host = "PC" if hide_name else self.info.os.hostname
+        report = ReportPage(build_html(self.info, analysis, hide_name), host)
+        settings = SettingsPage(self.settings, self._db_info())
+        settings.language_changed.connect(self.change_language)
+        settings.currency_changed.connect(lambda _code: self.build_pages())
+        settings.privacy_changed.connect(lambda: self.build_pages())
+        settings.update_requested.connect(self.update_database)
+
+        self.pages = {"overview": overview, "upgrade": upgrade, "report": report, "settings": settings}
+        for page in self.pages.values():
+            self.stack.addWidget(page)
+        self.show_page(target)
+
+    def show_page(self, key: str) -> None:
+        page = self.pages.get(key)
+        if page is None:
+            return
+        self.stack.setCurrentWidget(page)
+        self.nav_buttons[key].setChecked(True)
+
+    def change_language(self, code: str) -> None:
+        i18n.set_language(code)
+        self._retranslate_sidebar()
+        self.build_pages(keep="settings")

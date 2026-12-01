@@ -1,0 +1,293 @@
+"""Self-contained HTML report (also used as the source for PDF export)."""
+
+from __future__ import annotations
+
+import datetime as dt
+from html import escape
+
+from .. import APP_NAME, REPO_URL, __version__
+from .. import formatting as fmt
+from ..hardware.models import SystemInfo
+from ..i18n import language, tr
+from ..ui import icons, theme
+from ..upgrade.advisor import Analysis
+
+CSS = f"""
+:root {{ --accent:{theme.ACCENT}; --accent2:{theme.ACCENT_2}; --bg:{theme.BG}; --surface:{theme.SURFACE};
+        --surface2:{theme.SURFACE_2}; --border:{theme.BORDER}; --text:{theme.TEXT}; --muted:{theme.MUTED};
+        --faint:{theme.FAINT}; --warn:{theme.WARN}; --danger:{theme.DANGER}; --info:{theme.INFO}; }}
+* {{ box-sizing:border-box; -webkit-print-color-adjust:exact; print-color-adjust:exact; }}
+html, body {{ margin:0; background:var(--bg); color:var(--text);
+        font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif; font-size:13px; line-height:1.5; }}
+.wrap {{ max-width:1040px; margin:0 auto; padding:32px 28px 40px; }}
+header {{ display:flex; align-items:center; gap:16px; padding-bottom:22px; border-bottom:1px solid var(--border); }}
+header h1 {{ margin:0; font-size:26px; letter-spacing:.3px; }}
+header h1 span {{ color:var(--accent); }}
+header .meta {{ margin-left:auto; text-align:right; color:var(--muted); font-size:12px; }}
+h2 {{ break-after:avoid; page-break-after:avoid; font-size:13px; letter-spacing:1.6px; text-transform:uppercase; color:var(--muted); margin:30px 0 12px; }}
+.hero {{ display:grid; grid-template-columns:200px 1fr 1fr; gap:26px; align-items:center; margin-top:24px;
+        padding:22px 24px; border:1px solid var(--border); border-radius:16px;
+        background:linear-gradient(135deg,#13201F 0%,var(--surface) 45%); }}
+.hero .big {{ font-size:16px; font-weight:600; margin:4px 0; }}
+.hero .big b {{ color:var(--accent); font-weight:600; margin-right:8px; }}
+.chip {{ display:inline-block; padding:2px 9px; border-radius:9px; font-size:11px; font-weight:600;
+        background:rgba(29,233,182,.13); color:var(--accent); margin:2px 4px 2px 0; }}
+.chip.warn {{ background:rgba(255,181,71,.13); color:var(--warn); }}
+.chip.danger {{ background:rgba(255,92,122,.13); color:var(--danger); }}
+.chip.info {{ background:rgba(90,184,255,.13); color:var(--info); }}
+.grid {{ display:grid; grid-template-columns:1fr 1fr; gap:16px; }}
+.card {{ background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:16px 18px;
+        break-inside:avoid; page-break-inside:avoid; }}
+.card h3 {{ margin:0 0 10px; font-size:12px; letter-spacing:1.4px; text-transform:uppercase; color:var(--muted);
+        display:flex; align-items:center; gap:8px; }}
+.card .name {{ font-size:15px; font-weight:600; margin-bottom:8px; }}
+table.kv {{ width:100%; border-collapse:collapse; }}
+table.kv td {{ padding:3px 0; vertical-align:top; }}
+table.kv td:first-child {{ color:var(--muted); width:42%; padding-right:10px; }}
+.bar {{ height:8px; border-radius:4px; background:{theme.SURFACE_3}; overflow:hidden; margin:4px 0 10px; }}
+.bar > i {{ display:block; height:100%; border-radius:4px; background:linear-gradient(90deg,{theme.ACCENT_DIM},var(--accent)); }}
+.barlabel {{ display:flex; justify-content:space-between; color:var(--muted); font-size:12px; }}
+.barlabel b {{ color:var(--text); }}
+.fps-row {{ display:grid; grid-template-columns:110px 1fr 70px; gap:10px; align-items:center; margin:6px 0; }}
+.fps-row small {{ display:block; color:var(--faint); font-size:10px; }}
+.fps-row .v {{ text-align:right; font-weight:700; }}
+.sg {{ display:grid; grid-template-columns:1fr 170px; gap:16px; background:var(--surface); border:1px solid var(--border);
+        border-left:3px solid var(--accent); border-radius:12px; padding:14px 18px; margin-bottom:12px;
+        break-inside:avoid; page-break-inside:avoid; }}
+.sg h4 {{ margin:0 0 4px; font-size:15px; }}
+.sg p {{ margin:4px 0; color:var(--muted); }}
+.sg .change {{ margin-top:6px; }}
+.sg .change b {{ color:var(--accent); }}
+.sg .side {{ text-align:right; }}
+.sg .gain {{ color:var(--accent); font-size:18px; font-weight:700; }}
+.sg .cost {{ font-size:15px; font-weight:600; margin-top:6px; }}
+.sg .lbl {{ color:var(--faint); font-size:11px; }}
+table.opts {{ width:100%; border-collapse:collapse; margin-top:8px; font-size:12px; }}
+table.opts th {{ text-align:left; color:var(--faint); font-weight:600; font-size:10px; letter-spacing:1px;
+        text-transform:uppercase; padding:4px 6px; border-bottom:1px solid var(--border); }}
+table.opts td {{ padding:5px 6px; border-bottom:1px solid {theme.SURFACE_2}; }}
+table.opts tr.rec td {{ color:var(--accent); font-weight:600; }}
+.note {{ color:var(--faint); font-size:11px; margin-top:8px; }}
+footer {{ margin-top:34px; padding-top:16px; border-top:1px solid var(--border); color:var(--faint); font-size:11px;
+        display:flex; justify-content:space-between; }}
+footer a {{ color:var(--accent); text-decoration:none; }}
+@media (max-width: 760px) {{ .hero, .grid, .sg {{ grid-template-columns:1fr; }} .sg .side {{ text-align:left; }} }}
+@page {{ size:A4; margin:0; }}
+@media print {{ .wrap {{ padding:22px 22px 26px; }} }}
+"""
+
+PRIORITY_CLASS = {"high": "danger", "free": "", "medium": "warn", "low": "info", "ok": ""}
+
+
+def _e(value) -> str:
+    return escape(str(value if value is not None else ""))
+
+
+def _kv(rows: list[tuple[str, str]]) -> str:
+    body = "".join(f"<tr><td>{_e(k)}</td><td>{_e(v)}</td></tr>" for k, v in rows if v not in (None, "", 0, "0"))
+    return f"<table class='kv'>{body}</table>"
+
+
+def _bar(title: str, fraction: float, value: str, color: str | None = None) -> str:
+    style = f"background:{color};" if color else ""
+    width = max(2.0, min(100.0, fraction * 100))
+    return (
+        f"<div class='barlabel'><span>{_e(title)}</span><b>{_e(value)}</b></div>"
+        f"<div class='bar'><i style='width:{width:.1f}%;{style}'></i></div>"
+    )
+
+
+def _gauge(score: int) -> str:
+    """SVG ring gauge equivalent to the in-app widget."""
+    radius, stroke = 70, 12
+    circumference = 2 * 3.14159 * radius
+    arc = circumference * 0.75
+    filled = arc * score / 100
+    return f"""
+<svg width="180" height="180" viewBox="0 0 180 180">
+ <defs><linearGradient id="gg" x1="0" y1="1" x2="1" y2="0">
+  <stop offset="0" stop-color="{theme.ACCENT}"/><stop offset="1" stop-color="{theme.ACCENT_2}"/></linearGradient></defs>
+ <g transform="rotate(135 90 90)">
+  <circle cx="90" cy="90" r="{radius}" fill="none" stroke="{theme.SURFACE_3}" stroke-width="{stroke}"
+    stroke-linecap="round" stroke-dasharray="{arc:.1f} {circumference:.1f}"/>
+  <circle cx="90" cy="90" r="{radius}" fill="none" stroke="url(#gg)" stroke-width="{stroke}"
+    stroke-linecap="round" stroke-dasharray="{filled:.1f} {circumference:.1f}"/>
+ </g>
+ <text x="90" y="92" text-anchor="middle" fill="{theme.TEXT}" font-size="42" font-weight="700">{score}</text>
+ <text x="90" y="118" text-anchor="middle" fill="{theme.ACCENT}" font-size="11" font-weight="600"
+   letter-spacing="1.2">{_e(tr("overview.score").upper())}</text>
+</svg>"""
+
+
+def build_html(info: SystemInfo, analysis: Analysis, hide_pc_name: bool = False) -> str:
+    a = analysis
+    host = tr("common.hidden") if hide_pc_name else info.os.hostname
+    generated = dt.datetime.now().strftime("%Y-%m-%d %H:%M")
+    ram = info.ram
+    accent = theme.ACCENT
+
+    def card(title: str, icon: str, name: str, inner: str, chips: str = "") -> str:
+        return (
+            f"<div class='card'><h3>{icons.svg_markup(icon, accent, 16)} {_e(title)} {chips}</h3>"
+            f"<div class='name'>{_e(name)}</div>{inner}</div>"
+        )
+
+    # -- hero ------------------------------------------------------------------
+    verdict_cls = "warn" if a.bottleneck != "balanced" else ""
+    fps_rows = "".join(
+        f"<div class='fps-row'><div>{_e(name)}<small>{fmt.resolution(w, h)}</small></div>"
+        f"<div class='bar' style='margin:0'><i style='width:{min(100, fps / max(165, a.fps * 1.05) * 100):.1f}%;"
+        f"background:{theme.fps_color(fps)}'></i></div>"
+        f"<div class='v' style='color:{theme.fps_color(fps)}'>~{fps:.0f} FPS</div></div>"
+        for name, w, h, fps in a.fps_by_resolution
+    )
+    hero = f"""
+<section class="hero">
+  <div style="text-align:center">{_gauge(a.score)}<br>
+    <span class="chip {verdict_cls}">{_e(tr(f"bottleneck.{a.bottleneck}_short"))}</span></div>
+  <div>
+    <div class="big"><b>CPU</b>{_e(info.cpu.name)}</div>
+    <div class="big"><b>GPU</b>{_e(info.primary_gpu.name)}</div>
+    <div class="big"><b>RAM</b>{_e(fmt.mem_size(ram.installed_bytes or ram.usable_bytes))} {_e(ram.memory_type)} @ {ram.configured_mhz} MT/s</div>
+    <div class="big"><b>{_e(tr("comp.display_short"))}</b>{_e(fmt.resolution(a.width, a.height))} @ {a.refresh} Hz</div>
+  </div>
+  <div><h2 style="margin:0 0 8px">{_e(tr("overview.fps_title"))}</h2>{fps_rows}
+    <div class="note">{_e(tr("overview.fps_note"))}</div></div>
+</section>"""
+
+    # -- components -------------------------------------------------------------
+    cpu = info.cpu
+    cards = [
+        card(
+            tr("comp.cpu"), "cpu", cpu.name,
+            _bar(tr("perf.gaming_index"), a.cpu_index / 100, f"{a.cpu_index:.0f} / 100")
+            + _kv([
+                (tr("cpu.cores"), tr("cpu.cores_value", cores=cpu.cores, threads=cpu.threads)),
+                (tr("cpu.base_clock"), fmt.mhz(cpu.base_clock_mhz)),
+                (tr("cpu.l3"), f"{cpu.l3_kb / 1024:.0f} MB" if cpu.l3_kb else ""),
+                (tr("cpu.socket"), cpu.socket),
+                (tr("perf.cpu_limit"), f"~{a.cpu_cap:.0f} FPS"),
+            ]),
+        )
+    ]
+    for gpu in info.gpus:
+        inner = ""
+        if gpu is info.primary_gpu:
+            inner += _bar(tr("perf.gaming_index"), a.gpu_index / 130, f"{a.gpu_index:.0f}")
+        inner += _kv([
+            (tr("gpu.vendor"), gpu.vendor),
+            (tr("gpu.vram"), fmt.mem_size(gpu.vram_bytes) if gpu.vram_bytes else ""),
+            (tr("gpu.driver"), f"{gpu.driver_version} ({gpu.driver_date})" if gpu.driver_date else gpu.driver_version),
+            (tr("perf.gpu_limit"), f"~{a.gpu_cap:.0f} FPS" if gpu is info.primary_gpu else ""),
+        ])
+        kind = tr("gpu.integrated") if gpu.integrated else tr("gpu.dedicated")
+        cards.append(card(tr("comp.gpu"), "gpu", gpu.name, inner, f"<span class='chip'>{_e(kind)}</span>"))
+
+    ram_rows = [
+        (tr("ram.speed"), f"{ram.configured_mhz} MT/s"),
+        (tr("ram.rated"), f"{ram.rated_mhz} MT/s" if ram.rated_mhz != ram.configured_mhz else ""),
+        (tr("ram.slots"), tr("ram.slots_value", used=len(ram.modules), total=ram.total_slots)),
+        (tr("ram.channels"), tr("ram.channel_" + ram.channel_mode)),
+    ]
+    for module in ram.modules:
+        ram_rows.append((module.slot or tr("ram.module"), f"{fmt.mem_size(module.capacity_bytes)} · {module.manufacturer} {module.part_number}"))
+    cards.append(card(tr("comp.ram"), "ram", f"{fmt.mem_size(ram.installed_bytes or ram.usable_bytes)} {ram.memory_type}", _kv(ram_rows)))
+
+    display_inner = ""
+    for d in info.displays:
+        primary = f" <span class='chip'>{_e(tr('display.primary'))}</span>" if d.primary else ""
+        display_inner += f"<div class='name' style='font-size:14px'>{_e(d.name)}{primary}</div>" + _kv([
+            (tr("display.resolution"), fmt.resolution(d.width, d.height)),
+            (tr("display.refresh"), f"{d.refresh_hz} Hz" + (f" ({tr('display.max')} {d.max_refresh_hz} Hz)" if d.max_refresh_hz > d.refresh_hz else "")),
+            (tr("display.size"), f'{d.diagonal_in:.1f}"' if d.diagonal_in else ""),
+            (tr("display.scale"), f"{d.scale_pct}%"),
+        ])
+    cards.append(card(tr("comp.display"), "monitor", tr("display.count", count=len(info.displays)), display_inner))
+
+    storage_inner = ""
+    for disk in info.disks:
+        chips = f"<span class='chip {'danger' if disk.media == 'HDD' else ''}'>{_e(disk.media)}</span>"
+        if disk.bus:
+            chips += f"<span class='chip info'>{_e(disk.bus)}</span>"
+        if disk.is_system:
+            chips += f"<span class='chip'>{_e(tr('storage.system'))}</span>"
+        storage_inner += f"<div style='margin-top:6px'><b>{_e(disk.model)}</b> {chips}</div>"
+        for volume in disk.volumes:
+            used = (volume.total_bytes - volume.free_bytes) / volume.total_bytes if volume.total_bytes else 0
+            color = theme.DANGER if used > 0.9 else theme.WARN if used > 0.8 else None
+            storage_inner += _bar(f"{volume.letter}:  {fmt.size(volume.total_bytes)}", used, tr("storage.free", free=fmt.size(volume.free_bytes)), color)
+    total_storage = fmt.size(sum(d.size_bytes for d in info.disks))
+    cards.append(card(tr("comp.storage"), "disk", total_storage, storage_inner))
+
+    board = info.board
+    cards.append(card(tr("comp.board"), "board", board.product, _kv([
+        (tr("board.manufacturer"), board.manufacturer),
+        (tr("board.chipset"), board.chipset),
+        (tr("board.bios"), f"{board.bios_version} ({board.bios_date})" if board.bios_date else board.bios_version),
+    ])))
+    cards.append(card(tr("comp.os"), "os", info.os.name, _kv([
+        (tr("os.version"), info.os.version),
+        (tr("os.arch"), info.os.architecture),
+        (tr("report.pc_name"), host),
+    ])))
+
+    # -- suggestions --------------------------------------------------------------
+    suggestions = ""
+    for s in a.suggestions:
+        color = theme.PRIORITY_COLORS.get(s.priority, accent)
+        change = ""
+        if s.current or s.proposed:
+            change = f"<div class='change'>{_e(tr('upgrade.now'))}: {_e(s.current)}"
+            change += f" &nbsp;➜&nbsp; <b>{_e(s.proposed)}</b></div>" if s.proposed else "</div>"
+        options = ""
+        if s.options:
+            rows = "".join(
+                f"<tr class='{'rec' if o.recommended else ''}'><td>{_e(o.name)}{' ★' if o.recommended else ''}"
+                f"<br><span class='lbl'>{_e(o.note)}</span></td><td>~{o.fps:.0f}</td>"
+                f"<td>{fmt.percent(o.gain)}</td><td>{_e(fmt.money(o.price, a.currency))}</td></tr>"
+                for o in s.options
+            )
+            options = (
+                f"<table class='opts'><tr><th>{_e(tr('opt.model'))}</th><th>{_e(tr('opt.fps'))}</th>"
+                f"<th>{_e(tr('opt.gain'))}</th><th>{_e(tr('opt.price'))}</th></tr>{rows}</table>"
+            )
+        side = ""
+        if s.gain_text:
+            side += f"<div class='gain'>{_e(s.gain_text)}</div><div class='lbl'>{_e(tr('upgrade.expected_gain'))}</div>"
+        if s.cost_min:
+            side += f"<div class='cost'>{_e(fmt.money_range(s.cost_min, s.cost_max, a.currency))}</div><div class='lbl'>{_e(tr('upgrade.approx_cost'))}</div>"
+        suggestions += f"""
+<div class="sg" style="border-left-color:{color}">
+  <div><h4>{_e(s.title)} <span class="chip {PRIORITY_CLASS.get(s.priority, '')}">{_e(tr(f"priority.{s.priority}"))}</span></h4>
+    <p>{_e(s.body)}</p>{change}{options}</div>
+  <div class="side">{side}</div>
+</div>"""
+
+    bottleneck = f"""
+<div class="card">
+  <p style="margin-top:0">{_e(tr(f"bottleneck.{a.bottleneck}_text", res=fmt.resolution(a.width, a.height)))}</p>
+  {_bar(tr("bottleneck.cpu_bar", cpu=a.cpu_name), a.cpu_cap / max(a.cpu_cap, a.gpu_cap, 165) / 1.05, f"~{a.cpu_cap:.0f} FPS", theme.WARN if a.bottleneck == "cpu" else None)}
+  {_bar(tr("bottleneck.gpu_bar", gpu=a.gpu_name, res=fmt.resolution(a.width, a.height)), a.gpu_cap / max(a.cpu_cap, a.gpu_cap, 165) / 1.05, f"~{a.gpu_cap:.0f} FPS", theme.WARN if a.bottleneck == "gpu" else None)}
+  <div class="note">{_e(tr("bottleneck.disclaimer"))}</div>
+</div>"""
+
+    logo = icons.LOGO_SVG.replace("<svg ", "<svg width='46' height='46' ", 1)
+    return f"""<!DOCTYPE html>
+<html lang="{language()}">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{_e(tr("report.doc_title", host=host))}</title><style>{CSS}</style></head>
+<body><div class="wrap">
+<header>{logo}<div><h1>Hardware<span>Hawk</span></h1>
+  <div style="color:var(--muted)">{_e(tr("report.heading"))}</div></div>
+  <div class="meta">{_e(tr("report.generated"))}: {generated}<br>{_e(tr("report.pc_name"))}: {_e(host)}<br>{_e(info.os.name)}</div>
+</header>
+{hero}
+<h2>{_e(tr("report.components"))}</h2>
+<div class="grid">{''.join(cards)}</div>
+<h2>{_e(tr("bottleneck.title"))}</h2>
+{bottleneck}
+<h2>{_e(tr("upgrade.suggestions"))}</h2>
+{suggestions}
+<footer><span>{APP_NAME} {__version__} · {_e(tr("db.footer_short", updated=a.db_updated))}</span>
+<a href="{REPO_URL}">{REPO_URL.replace("https://", "")}</a></footer>
+</div></body></html>"""

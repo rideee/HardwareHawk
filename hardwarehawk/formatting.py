@@ -1,0 +1,53 @@
+"""Human friendly number formatting shared by the UI and the report."""
+
+from . import i18n
+
+GIB = 1024 ** 3
+
+
+def gib(value_bytes: int) -> float:
+    return value_bytes / GIB
+
+
+def size(value_bytes: int) -> str:
+    """Format bytes as GB / TB (decimal for disks feels natural to users)."""
+    if value_bytes >= 1000 ** 4:
+        return f"{value_bytes / 1000 ** 4:.1f} TB"
+    return f"{value_bytes / 1000 ** 3:.0f} GB"
+
+
+def mem_size(value_bytes: int) -> str:
+    """Format memory (binary units, shown as GB like Windows does)."""
+    gb = value_bytes / GIB
+    return f"{gb:.0f} GB" if gb >= 1 else f"{value_bytes / 1024 ** 2:.0f} MB"
+
+
+def money(amount: float | None, currency: str) -> str:
+    if not amount:
+        return "—"
+    if currency == "PLN":
+        return f"{amount:,.0f} zł".replace(",", " ")
+    return f"${amount:,.0f}"
+
+
+def money_range(low: float | None, high: float | None, currency: str) -> str:
+    if low and high and abs(high - low) > 1:
+        return f"{money(low, currency)} – {money(high, currency)}"
+    return money(low or high, currency)
+
+
+def percent(value: float, signed: bool = True) -> str:
+    sign = "+" if signed and value > 0 else ""
+    return f"{sign}{value * 100:.0f}%"
+
+
+def mhz(value: int) -> str:
+    return f"{value / 1000:.2f} GHz" if value >= 1000 else f"{value} MHz"
+
+
+def resolution(width: int, height: int) -> str:
+    return f"{width}×{height}"
+
+
+def yes_no(value: bool) -> str:
+    return i18n.tr("common.yes") if value else i18n.tr("common.no")
