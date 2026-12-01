@@ -539,6 +539,7 @@ class MainWindow(QMainWindow):
         if isinstance(result, cpuz.UacCancelled):
             self.toast.show_message(tr("cpuz.cancelled"), 5000)
         elif isinstance(result, Exception):
+            log.warning("CPU-Z reading failed: %s", result)
             self.toast.show_message(tr("cpuz.read_failed", error=str(result)[:120]), 7000)
         else:
             self.cpuz_reading = cpuz.save_reading(result)

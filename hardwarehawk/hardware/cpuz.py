@@ -175,9 +175,33 @@ class _ShellExecuteInfo(ctypes.Structure):
     ]
 
 
+def _report_dir() -> Path:
+    """A writable folder whose path has no spaces.
+
+    CPU-Z does not accept quotes in `-txt=` (it silently writes nothing), so the path must be
+    usable unquoted: the temp folder, its 8.3 short form, or the public documents folder.
+    """
+    temp = tempfile.gettempdir()
+    if " " not in temp:
+        return Path(temp)
+    try:
+        import win32api
+
+        short = win32api.GetShortPathName(temp)
+        if " " not in short:
+            return Path(short)
+    except Exception:  # noqa: BLE001
+        pass
+    public = Path(os.environ.get("PUBLIC", "C:/Users/Public")) / "Documents" / "HardwareHawk"
+    public.mkdir(parents=True, exist_ok=True)
+    return public
+
+
 def run_elevated_report(exe: Path, timeout_s: int = 120) -> str:
     """Start CPU-Z as administrator (UAC prompt) to write a text report; returns the report text."""
-    base = Path(tempfile.gettempdir()) / f"hh_cpuz_{os.getpid()}"
+    base = _report_dir() / f"hh_cpuz_{os.getpid()}"
+    if " " in str(base):
+        raise CpuzError(f"no folder without spaces available for the report: {base}")
     report = base.with_suffix(".txt")
     report.unlink(missing_ok=True)
     info = _ShellExecuteInfo()
@@ -185,7 +209,7 @@ def run_elevated_report(exe: Path, timeout_s: int = 120) -> str:
     info.fMask = 0x00000040  # SEE_MASK_NOCLOSEPROCESS
     info.lpVerb = "runas"
     info.lpFile = str(exe)
-    info.lpParameters = f'-txt="{base}"'
+    info.lpParameters = f"-txt={base}"  # must NOT be quoted, see _report_dir()
     info.lpDirectory = str(exe.parent)
     info.nShow = 0  # SW_HIDE
     shell32 = ctypes.WinDLL("shell32", use_last_error=True)
