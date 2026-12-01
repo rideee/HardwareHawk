@@ -32,8 +32,9 @@ def open_url(url: str) -> None:
 class UpgradePage(QScrollArea):
     update_requested = Signal()
     target_changed = Signal(object)  # (width, height) or None for the current monitor
+    simulation_off = Signal()
 
-    def __init__(self, analysis: Analysis, building: bool = False, market_mismatch: bool = False) -> None:
+    def __init__(self, analysis: Analysis, building: bool = False, market_mismatch: bool = False, simulated: str = "") -> None:
         super().__init__()
         self.analysis = analysis
         self.setWidgetResizable(True)
@@ -47,6 +48,8 @@ class UpgradePage(QScrollArea):
 
         layout.addWidget(label(tr("upgrade.title"), "h1"))
         layout.addWidget(label(tr("upgrade.subtitle"), "muted", wrap=True))
+        if simulated:
+            layout.addWidget(self._simulation_banner(simulated))
         layout.addWidget(self._target_selector())
         if analysis.db_origin != "web" or building or market_mismatch:
             layout.addWidget(self._database_banner(building, market_mismatch))
@@ -76,6 +79,29 @@ class UpgradePage(QScrollArea):
         layout.addWidget(self._database_footer())
         layout.addStretch(1)
         self.setWidget(content)
+
+    def _simulation_banner(self, summary: str) -> QFrame:
+        frame = QFrame()
+        frame.setObjectName("subcard")
+        frame.setStyleSheet(f"QFrame#subcard {{ border: 2px solid {theme.WARN}; background: rgba(255,181,71,0.07); }}")
+        row = QHBoxLayout(frame)
+        row.setContentsMargins(16, 12, 16, 12)
+        row.setSpacing(14)
+        mark = label()
+        mark.setPixmap(icons.pixmap("simulator", theme.WARN, 26))
+        row.addWidget(mark, 0, Qt.AlignmentFlag.AlignTop)
+        texts = QVBoxLayout()
+        texts.setSpacing(2)
+        title = label(tr("sim.banner_title").upper(), "cardTitle")
+        title.setStyleSheet(f"color:{theme.WARN};")
+        texts.addWidget(title)
+        texts.addWidget(label(tr("sim.banner_text"), wrap=True))
+        texts.addWidget(label(summary, "accent", wrap=True))
+        row.addLayout(texts, 1)
+        off = QPushButton(tr("sim.disable"))
+        off.clicked.connect(self.simulation_off.emit)
+        row.addWidget(off, 0, Qt.AlignmentFlag.AlignVCenter)
+        return frame
 
     def _emit_target(self) -> None:
         data = self.combo.currentData() or ""
@@ -401,6 +427,8 @@ class UpgradeCard(QFrame):
         if s.gain_text:
             gain = label(s.gain_text, "gain", wrap=True)
             gain.setMaximumWidth(190)
+            if s.gain is None and s.impact != "monitor":
+                gain.setStyleSheet("font-size:15px;")  # descriptive effect (e.g. "3-5x faster loading")
             side.addWidget(gain)
             caption = tr("target.fps_caption") if s.impact == "monitor" else tr("upgrade.expected_gain")
             side.addWidget(label(caption, "faint"))

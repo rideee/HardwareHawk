@@ -327,6 +327,7 @@ class UpgradeAdvisor:
         combo = self._combo(suggestions)
         if combo:
             suggestions.append(combo)
+        self._lookahead_notes(suggestions)
         suggestions.sort(key=lambda s: (KIND_ORDER.get(s.kind, 9), IMPACT_ORDER.get(s.impact, 9), -(s.gain or 0)))
 
         return Analysis(
@@ -363,27 +364,69 @@ class UpgradeAdvisor:
             suggestions=suggestions,
         )
 
+    def _cpu_options_for_gpu(self, gpu_index: float) -> list[UpgradeOption]:
+        """CPU / platform options evaluated together with a new graphics card (looking one step ahead)."""
+        options: list[UpgradeOption] = []
+        current_mem = self.info.ram.memory_type or "DDR4"
+        for entry in self.db.cpus:
+            price = self.price(entry)
+            if not entry.get("available") or price <= 0 or entry["index"] < self.cpu_index * 1.08:
+                continue
+            if entry.get("socket") == self.socket:
+                kind, total, memory, parts = "cpu_dropin", price, self.mem_factor, []
+            else:
+                platform = self.db.platforms.get(entry.get("socket", ""))
+                if not platform:
+                    continue
+                board = self.price(platform, "board_pln", "board_usd")
+                kit = self.db.memory_kits.get(platform.get("memory", "DDR5"), {})
+                ram_cost = self.price(kit) if platform.get("memory", "DDR5") not in current_mem else 0.0
+                kind, total, memory = "cpu_platform", price + board + ram_cost, 1.0
+                parts = [(entry["name"], price), (tr("sg.cpu.part_board", platform=platform.get("label", "")), board)]
+                if ram_cost:
+                    parts.append((kit.get("label", ""), ram_cost))
+            gain, fps = self._gain_with(gpu_index=gpu_index, cpu_index=float(entry["index"]), mem=memory)
+            options.append(UpgradeOption(entry["name"], gain, total, fps, kind=kind, entry=entry, parts=parts))
+        return options
+
     def _combo(self, suggestions: list[Suggestion]) -> Suggestion | None:
-        """When CPU and GPU limit about equally, upgrading only one helps little - show both together."""
+        """Upgrading only one part helps little when the other one limits right after - show both together."""
         gpu = next((s for s in suggestions if s.key == "gpu_upgrade" and s.recommended), None)
-        cpus = [s for s in suggestions if s.key in ("cpu_platform", "cpu_dropin") and s.recommended]
-        if not gpu or not cpus:
+        if not gpu:
             return None
-        cpu = max(cpus, key=lambda s: s.gain or 0)
-        g, c = gpu.recommended, cpu.recommended
-        memory = 1.0 if c.kind == "cpu_platform" else self.mem_factor
-        gain, fps = self._gain_with(gpu_index=float(g.entry["index"]), cpu_index=float(c.entry["index"]), mem=memory)
-        best_single = max(g.gain, c.gain)
-        if gain < 0.25 or gain < best_single * 1.4:
+        g = gpu.recommended
+        options = [o for o in self._cpu_options_for_gpu(float(g.entry["index"])) if o.gain >= g.gain + 0.15]
+        if not options:
+            return None
+        c = max(options, key=lambda o: o.value)
+        gain, fps = c.gain, c.fps
+        cpu_alone = next((s.recommended.gain for s in suggestions if s.key in ("cpu_platform", "cpu_dropin") and s.recommended
+                          and s.recommended.name == c.name), self._gain_with(cpu_index=float(c.entry["index"]),
+                                                                             mem=1.0 if c.kind == "cpu_platform" else self.mem_factor)[0])
+        best_single = max(g.gain, cpu_alone)
+        if gain < 0.25 or gain < best_single * 1.25:
             return None
         return Suggestion(
             "combo", "combo", "upgrade", tr("sg.combo.title"),
-            tr("sg.combo.body", gpu=g.name, cpu=c.name, gpu_gain=fmt.percent(g.gain), cpu_gain=fmt.percent(c.gain),
-               fps=round(self.fps), new_fps=round(fps), res=self._res()),
+            tr("sg.combo.body" if classify(self.gpu_cap, self.cpu_cap) in ("both", "balanced") else "sg.combo.body_next",
+               gpu=g.name, cpu=c.name, gpu_gain=fmt.percent(g.gain), cpu_gain=fmt.percent(cpu_alone),
+               fps=round(self.fps), new_fps=round(fps), res=self._res(), cpu_fps=round(self.cpu_cap)),
             impact=impact_for(gain), current=f"{(self.gpu_entry or {}).get('name', self.info.primary_gpu.name)} + {(self.cpu_entry or {}).get('name', self.info.cpu.name)}",
             proposed=f"{g.name} + {c.name}", gain=gain, gain_text=tr("sg.gain_fps", gain=fmt.percent(gain)),
             cost_min=g.price + c.price,
         )
+
+    def _lookahead_notes(self, suggestions: list[Suggestion]) -> None:
+        gpu = next((s for s in suggestions if s.key == "gpu_upgrade" and s.recommended), None)
+        if not gpu:
+            return
+        new_cap = self.model.gpu_cap(float(gpu.recommended.entry["index"]), self.width, self.height)
+        if new_cap <= self.cpu_cap * 1.1:
+            return
+        gpu.body += " " + tr("sg.gpu.cpu_will_limit", cpu=(self.cpu_entry or {}).get("name", self.info.cpu.name), fps=round(self.cpu_cap))
+        for s in suggestions:
+            if s.key == "cpu_ok":
+                s.body += " " + tr("sg.cpu.ok.later", fps=round(self.cpu_cap))
 
     def _monitor_fps(self) -> float:
         return combine(self.model.gpu_cap(self.gpu_index, self.monitor_width, self.monitor_height), self.cpu_cap)

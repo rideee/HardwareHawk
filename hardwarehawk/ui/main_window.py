@@ -35,6 +35,8 @@ from .pages.details import BoardPage, CpuPage, GpuPage, MemoryPage, SpdPage
 from .pages.overview import OverviewPage
 from .pages.report import ReportPage
 from .pages.settings_page import SettingsPage
+from .pages.simulator import SimulatorPage
+from ..upgrade import simulation
 from .pages.upgrade import UpgradePage
 from .widgets import PerfBar, Spinner, label
 
@@ -43,6 +45,7 @@ log = logging.getLogger(__name__)
 NAV_ITEMS = [
     ("overview", "nav.overview"),
     ("upgrade", "nav.upgrade"),
+    ("simulator", "nav.simulator"),
     ("cpu", "nav.cpu"),
     ("board", "nav.board"),
     ("memory", "nav.memory"),
@@ -135,6 +138,8 @@ class MainWindow(QMainWindow):
         self.cpuz_latest: tuple[str, str] | None = None
         self.cpuz_busy = False
         self.upgrade_target: tuple[int, int] | None = None  # planned monitor resolution (session only)
+        self.sim_config: dict | None = settings.sim_config  # components chosen on the Simulator tab
+        self.sim_active = False  # never on at start - the real hardware is analysed by default
 
         self.setWindowTitle(APP_NAME)
         self.setWindowIcon(icons.logo_icon())
@@ -400,8 +405,20 @@ class MainWindow(QMainWindow):
             page.update_requested.connect(lambda: self.update_cpuz())
         gpu_page = GpuPage(self.info)
         market_mismatch = self.db.origin == "web" and (currency == "PLN") != (self.db.data.get("market", "PL") == "PL")
-        upgrade_analysis = analyse(self.info, self.db, currency, self.upgrade_target) if self.upgrade_target else analysis
-        upgrade = UpgradePage(upgrade_analysis, building=self.building, market_mismatch=market_mismatch)
+        if self.sim_config is None:
+            self.sim_config = simulation.default_config(self.info, self.db)
+        upgrade_info = simulation.build_info(self.info, self.sim_config, self.db) if self.sim_active else self.info
+        if self.sim_active or self.upgrade_target:
+            upgrade_analysis = analyse(upgrade_info, self.db, currency, self.upgrade_target)
+        else:
+            upgrade_analysis = analysis
+        upgrade = UpgradePage(upgrade_analysis, building=self.building, market_mismatch=market_mismatch,
+                              simulated=self._sim_summary() if self.sim_active else "")
+        upgrade.simulation_off.connect(self.disable_simulation)
+        simulator = SimulatorPage(self.db, self.sim_config, self.sim_active)
+        simulator.apply_requested.connect(self.apply_simulation)
+        simulator.disable_requested.connect(self.disable_simulation)
+        simulator.reset_requested.connect(self.reset_simulation)
         upgrade.target_changed.connect(self.set_upgrade_target)
         upgrade.update_requested.connect(self.update_database)
         host = "PC" if hide_name else self.info.os.hostname
@@ -417,7 +434,7 @@ class MainWindow(QMainWindow):
         settings.update_requested.connect(self.update_database)
 
         self.pages = {
-            "overview": overview, "upgrade": upgrade, "cpu": cpu_page, "board": board_page, "memory": memory_page,
+            "overview": overview, "upgrade": upgrade, "simulator": simulator, "cpu": cpu_page, "board": board_page, "memory": memory_page,
             "spd": spd_page, "gpu": gpu_page, "report": report, "settings": settings,
         }
         for page in self.pages.values():
@@ -554,6 +571,33 @@ class MainWindow(QMainWindow):
             key = "cpuz.read_ok" if result.get("memory") or result.get("spd") else "cpuz.read_partial"
             self.toast.show_message(tr(key), 5000)
         self.build_pages()
+
+    # -- simulator ---------------------------------------------------------------
+    def _sim_summary(self) -> str:
+        c = self.sim_config or {}
+        return (f"{c.get('cpu')} · {c.get('gpu')} · {c.get('ram_gb')} GB {c.get('ram_type')}-{c.get('ram_speed')} · "
+                f"{c.get('width')}×{c.get('height')} @ {c.get('refresh')} Hz")
+
+    def apply_simulation(self, config: dict) -> None:
+        self.sim_config = config
+        self.settings.sim_config = config
+        self.sim_active = True
+        self.upgrade_target = None
+        self.build_pages(keep="upgrade")
+        self.toast.show_message(tr("sim.applied"), 4500)
+
+    def disable_simulation(self) -> None:
+        self.sim_active = False
+        self.upgrade_target = None
+        self.build_pages()
+        self.toast.show_message(tr("sim.disabled"), 3500)
+
+    def reset_simulation(self) -> None:
+        if self.info is None:
+            return
+        self.sim_config = simulation.default_config(self.info, self.db)
+        self.build_pages(keep="simulator")
+        self.toast.show_message(tr("sim.reset_done"), 3500)
 
     def set_upgrade_target(self, target) -> None:
         self.upgrade_target = tuple(target) if target else None

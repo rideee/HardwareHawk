@@ -45,6 +45,8 @@ with an estimated FPS gain and an approximate price.
   [CPU-Z](https://www.cpuid.com/softwares/cpu-z.html) (free, by CPUID) with a UAC prompt. If CPU-Z is
   missing, HardwareHawk asks before downloading the official portable version, verifies its CPUID
   signature, and can update or remove it in Settings.
+- **Hardware simulator**: pick any processor, graphics card, memory, monitor and storage by hand and let
+  *Potential upgrade* analyse that virtual PC as if it were detected - handy for checking a friend's PC or a planned build.
 - **Plan a new monitor**: on *Potential upgrade* choose a target resolution (1080p, 1440p, 4K, ultrawide 21:9 / 32:9) -
   the bottleneck analysis, FPS estimates and part recommendations are recalculated for it, and the cost of a
   matching monitor is added.
@@ -194,6 +196,9 @@ rozsądne pieniądze**, z szacowanym wzrostem FPS i orientacyjną ceną.
   [CPU-Z](https://www.cpuid.com/softwares/cpu-z.html) (darmowy, firmy CPUID) z oknem UAC. Jeśli CPU-Z nie ma,
   HardwareHawk pyta przed pobraniem oficjalnej wersji przenośnej, sprawdza jej podpis CPUID, a w Ustawieniach
   pozwala ją aktualizować lub usunąć.
+- **Symulator sprzętu**: wybierasz ręcznie dowolny procesor, kartę graficzną, pamięć, monitor i dysk, a *Potencjalny
+  upgrade* analizuje taki wirtualny komputer tak, jakby został wykryty - przydatne do sprawdzenia komputera znajomego
+  albo planowanego zestawu.
 - **Planowanie nowego monitora**: w *Potencjalnym upgradzie* wybierasz docelową rozdzielczość (1080p, 1440p, 4K,
   panoramiczne 21:9 / 32:9) - analiza wąskiego gardła, szacowane FPS i rekomendacje części przeliczają się dla niej,
   a dochodzi koszt pasującego monitora.

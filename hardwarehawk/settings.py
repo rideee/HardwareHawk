@@ -33,6 +33,24 @@ class AppSettings:
             return self.currency
         return "PLN" if i18n.language() == "pl" else "USD"
 
+    # -- simulator ------------------------------------------------------------
+    @property
+    def sim_config(self) -> dict | None:
+        """Last components chosen on the Simulator tab (the simulation itself is never on at start)."""
+        import json
+
+        try:
+            data = json.loads(str(self._store.value("sim_config", "")))
+            return data if isinstance(data, dict) else None
+        except ValueError:
+            return None
+
+    @sim_config.setter
+    def sim_config(self, value: dict) -> None:
+        import json
+
+        self._store.setValue("sim_config", json.dumps(value))
+
     # -- interface scale ---------------------------------------------------
     @property
     def ui_scale(self) -> int:
