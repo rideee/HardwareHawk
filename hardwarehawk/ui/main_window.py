@@ -52,6 +52,7 @@ NAV_ITEMS = [
     ("settings", "nav.settings"),
 ]
 DETAIL_GROUP_START = "cpu"  # a small "Components" heading is shown above this item
+DETAIL_GROUP_END = "report"  # first item after the group (extra spacing above it)
 DB_WARN_DAYS = 7  # yellow: worth refreshing
 DB_OLD_DAYS = 30  # red: should be refreshed
 
@@ -204,9 +205,12 @@ class MainWindow(QMainWindow):
         self.nav_buttons: dict[str, QPushButton] = {}
         for key, text_key in NAV_ITEMS:
             if key == DETAIL_GROUP_START:
+                layout.addSpacing(16)  # breathing room above the "Components" group
                 self.group_label = label(tr("nav.group_details").upper(), "cardTitle")
-                self.group_label.setContentsMargins(16, 10, 0, 2)
+                self.group_label.setContentsMargins(16, 0, 0, 4)
                 layout.addWidget(self.group_label)
+            if key == DETAIL_GROUP_END:
+                layout.addSpacing(16)  # and below it
             button = QPushButton(tr(text_key))
             button.setObjectName("nav")
             button.setCheckable(True)
@@ -400,6 +404,7 @@ class MainWindow(QMainWindow):
         host = "PC" if hide_name else self.info.os.hostname
         report = ReportPage(build_html(self.info, analysis, hide_name, self.cpuz_reading), host)
         settings = SettingsPage(self.settings, self.db, building=self.building, cpuz_state=state)
+        settings.restart_requested.connect(self.restart)
         settings.cpuz_check.connect(lambda: self.check_cpuz_updates())
         settings.cpuz_update.connect(lambda: self.update_cpuz())
         settings.cpuz_remove.connect(self.remove_cpuz)
@@ -546,6 +551,17 @@ class MainWindow(QMainWindow):
             key = "cpuz.read_ok" if result.get("memory") or result.get("spd") else "cpuz.read_partial"
             self.toast.show_message(tr(key), 5000)
         self.build_pages()
+
+    def restart(self) -> None:
+        """Start a new instance (e.g. to apply the interface scale) and close this one."""
+        import sys
+
+        from PySide6.QtCore import QProcess
+        from PySide6.QtWidgets import QApplication
+
+        args = sys.argv[1:] if getattr(sys, "frozen", False) else sys.argv
+        if QProcess.startDetached(sys.executable, args):
+            QApplication.quit()
 
     def change_language(self, code: str) -> None:
         i18n.set_language(code)

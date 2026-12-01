@@ -293,6 +293,52 @@ def parse_report(text: str) -> dict:
                         module["timings"].append((key, value))
                     elif not key.lower().endswith("timings table"):
                         module["fields"].setdefault(key, value)
+    return clean_reading(result)
+
+
+def top_timings(timings: list) -> list[tuple[str, str]]:
+    """Highest-frequency entry of each table (JEDEC, XMP-1, XMP-2, EXPO-1 ...) - tables are ordered by speed."""
+    best: dict[str, str] = {}
+    for key, value in timings:
+        best[key.split("#")[0].strip()] = value
+    return list(best.items())
+
+
+_HEX_OFFSET = re.compile(r"^[0-9A-F]{2,3}$")
+_CPU_POWER_KEEP = re.compile(r"package|ppt|cores\)", re.I)
+
+
+def clean_reading(result: dict) -> dict:
+    """Tidy a parsed report (also applied to readings saved by older versions).
+
+    * the raw SPD hex dumps at the end of the report are not modules,
+    * a module can carry two XMP / EXPO profiles whose tables both start at "#1" - number them,
+    * per-core power and PCI bus lines are noise on the processor tab.
+    """
+    modules = []
+    for module in result.get("spd", []):
+        fields = module.get("fields", {})
+        if fields and all(_HEX_OFFSET.match(key) for key in fields):
+            continue
+        profile: dict[str, int] = {}
+        seen: set[str] = set()
+        timings = []
+        for key, value in module.get("timings", []):
+            kind, _, number = key.partition("#")
+            kind = re.sub(r"[-\s]\d+$", "", kind.strip())
+            if kind in ("XMP", "EXPO"):
+                if f"{kind}#{number}" in seen:
+                    profile[kind] = profile.get(kind, 1) + 1
+                    seen = {s for s in seen if not s.startswith(kind)}
+                seen.add(f"{kind}#{number}")
+                key = f"{kind}-{profile.get(kind, 1)} #{number.strip()}"
+            timings.append((key, value))
+        modules.append({**module, "timings": timings})
+    result["spd"] = modules
+    result["cpu"] = {
+        key: value for key, value in result.get("cpu", {}).items()
+        if not key.startswith("Secondary") and (not key.startswith("Power") or _CPU_POWER_KEEP.search(value))
+    }
     return result
 
 
@@ -311,6 +357,6 @@ def save_reading(data: dict) -> dict:
 
 def load_reading() -> dict | None:
     try:
-        return json.loads(_cache_file().read_text(encoding="utf-8"))
+        return clean_reading(json.loads(_cache_file().read_text(encoding="utf-8")))
     except (OSError, ValueError):
         return None

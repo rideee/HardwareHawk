@@ -33,6 +33,19 @@ class AppSettings:
             return self.currency
         return "PLN" if i18n.language() == "pl" else "USD"
 
+    # -- interface scale ---------------------------------------------------
+    @property
+    def ui_scale(self) -> int:
+        """Interface scale in percent (applied at start through QT_SCALE_FACTOR)."""
+        try:
+            return int(self._store.value("ui_scale", 100))
+        except (TypeError, ValueError):
+            return 100
+
+    @ui_scale.setter
+    def ui_scale(self, value: int) -> None:
+        self._store.setValue("ui_scale", int(value))
+
     # -- CPU-Z --------------------------------------------------------------
     @property
     def cpuz_consent(self) -> bool:

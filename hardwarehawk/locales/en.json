@@ -524,5 +524,12 @@
   "tip.gpu_max_clock": "Highest clock the GPU can reach under ideal conditions.",
   "tip.gpu_mem_clock": "Video memory clock as reported by the driver.",
   "tip.power_limit": "Maximum power the card may draw; the max value is reachable by raising the limit.",
-  "report.details": "Component details"
+  "report.details": "Component details",
+  "details.spd.jedec_max": "JEDEC (highest)",
+  "settings.scale": "Interface scale",
+  "settings.scale_hint": "Makes text and controls larger or smaller (on top of the Windows display scaling).",
+  "settings.scale_default": "default",
+  "settings.scale_restart": "The interface scale ({value}%) is applied after HardwareHawk restarts.",
+  "settings.restart_now": "Restart now",
+  "settings.restart_later": "Later"
 }

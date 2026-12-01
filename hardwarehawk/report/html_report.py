@@ -11,6 +11,7 @@ from ..hardware.models import SystemInfo
 from ..i18n import language, tr
 from ..ui import icons, theme
 from ..upgrade.advisor import Analysis, Suggestion
+from ..hardware.cpuz import top_timings
 from ..upgrade.explain import explain
 
 CSS = f"""
@@ -189,7 +190,7 @@ def _details_html(info: SystemInfo, cpuz_reading: dict | None, hide_serials: boo
     rows = ""
     for index, m in enumerate(modules):
         exact = spd[index] if index < len(spd) else None
-        profiles = "; ".join(f"{k}: {v}" for k, v in (exact or {}).get("timings", []) if k.startswith(("XMP", "EXPO")))
+        profiles = "; ".join(f"{k}: {v}" for k, v in top_timings((exact or {}).get("timings", [])) if k.startswith(("XMP", "EXPO")))
         serial = tr("common.hidden") if hide_serials else m["serial"]
         rows += (
             f"<tr><td>{_e(m['slot'])}</td><td>{m['size_gb']:.0f} GB</td><td>{_e(m['manufacturer'])} {_e(m['part_number'])}"

@@ -387,8 +387,9 @@ class SpdPage(DetailPage):
                 if exact["timings"]:
                     card.body.addWidget(label(tr("details.spd.profiles").upper(), "cardTitle"))
                     profiles = KeyValueGrid()
-                    for key, value in exact["timings"]:
-                        profiles.add(key, value, key.startswith(("XMP", "EXPO")), tr("tip.profiles"))
+                    for key, value in cpuz.top_timings(exact["timings"]):
+                        name = tr("details.spd.jedec_max") if key == "JEDEC" else key
+                        profiles.add(name, value, key.startswith(("XMP", "EXPO")), tr("tip.profiles"))
                     card.body.addWidget(profiles)
             self.grid.add(card)
         self.finish()

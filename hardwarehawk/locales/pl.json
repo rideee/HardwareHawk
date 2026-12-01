@@ -524,5 +524,12 @@
   "tip.gpu_max_clock": "Najwyższe taktowanie, jakie GPU może osiągnąć w idealnych warunkach.",
   "tip.gpu_mem_clock": "Taktowanie pamięci wideo raportowane przez sterownik.",
   "tip.power_limit": "Maksymalna moc, jaką karta może pobierać; wartość maks. osiągalna po podniesieniu limitu.",
-  "report.details": "Szczegóły podzespołów"
+  "report.details": "Szczegóły podzespołów",
+  "details.spd.jedec_max": "JEDEC (najwyższy)",
+  "settings.scale": "Skalowanie interfejsu",
+  "settings.scale_hint": "Powiększa lub pomniejsza tekst i elementy okna (dodatkowo do skalowania ekranu w Windows).",
+  "settings.scale_default": "domyślne",
+  "settings.scale_restart": "Skalowanie interfejsu ({value}%) zostanie zastosowane po ponownym uruchomieniu HardwareHawk.",
+  "settings.restart_now": "Uruchom ponownie teraz",
+  "settings.restart_later": "Później"
 }

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import sys
 
 # QtWebEngine must be imported before the QApplication instance is created.
@@ -59,6 +60,12 @@ def run() -> int:
     except (OSError, AttributeError):
         pass
 
+    # Interface scale chosen in Settings; Qt multiplies it with the Windows display scaling.
+    settings = AppSettings()
+    scale = settings.ui_scale
+    if scale != 100 and "QT_SCALE_FACTOR" not in os.environ:
+        os.environ["QT_SCALE_FACTOR"] = f"{scale / 100:.2f}"
+
     QApplication.setHighDpiScaleFactorRoundingPolicy(Qt.HighDpiScaleFactorRoundingPolicy.PassThrough)
     app = QApplication(sys.argv)
     app.setApplicationName(APP_NAME)
@@ -71,7 +78,6 @@ def run() -> int:
     app.setFont(font)
     app.setStyleSheet(theme.STYLE_SHEET)
 
-    settings = AppSettings()
     i18n.set_language(settings.language)
 
     from .ui.main_window import MainWindow  # imported late so the theme is active first

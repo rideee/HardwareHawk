@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from PySide6.QtCore import QUrl, Signal
 from PySide6.QtGui import QDesktopServices
-from PySide6.QtWidgets import QCheckBox, QComboBox, QFrame, QHBoxLayout, QPushButton, QScrollArea, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QCheckBox, QComboBox, QFrame, QHBoxLayout, QMessageBox, QPushButton, QScrollArea, QVBoxLayout, QWidget
 
 from ... import APP_NAME, REPO_URL, __version__
 from ...i18n import system_language, tr
@@ -20,6 +20,7 @@ class SettingsPage(QScrollArea):
     language_changed = Signal(str)
     currency_changed = Signal(str)
     privacy_changed = Signal()
+    restart_requested = Signal()
     update_requested = Signal()
     cpuz_check = Signal()
     cpuz_update = Signal()
@@ -54,6 +55,14 @@ class SettingsPage(QScrollArea):
         self.currency_combo.setCurrentIndex(max(0, self.currency_combo.findData(settings.currency)))
         self.currency_combo.currentIndexChanged.connect(self._on_currency)
         general.body.addLayout(self._row(tr("settings.currency"), tr("settings.currency_hint"), self.currency_combo))
+
+        self.scale_combo = QComboBox()
+        for value in (90, 100, 110, 125, 140, 150, 175):
+            text = f"{value}%" + (f"  ({tr('settings.scale_default')})" if value == 100 else "")
+            self.scale_combo.addItem(text, value)
+        self.scale_combo.setCurrentIndex(max(0, self.scale_combo.findData(settings.ui_scale)))
+        self.scale_combo.currentIndexChanged.connect(self._on_scale)
+        general.body.addLayout(self._row(tr("settings.scale"), tr("settings.scale_hint"), self.scale_combo))
         layout.addWidget(general)
 
         # -- online data -----------------------------------------------------------
@@ -174,6 +183,21 @@ class SettingsPage(QScrollArea):
         code = self.currency_combo.currentData()
         self.settings.currency = code
         self.currency_changed.emit(code)
+
+    def _on_scale(self) -> None:
+        value = self.scale_combo.currentData()
+        if value == self.settings.ui_scale:
+            return
+        self.settings.ui_scale = value
+        box = QMessageBox(self)
+        box.setWindowTitle(tr("settings.scale"))
+        box.setIcon(QMessageBox.Icon.Question)
+        box.setText(tr("settings.scale_restart", value=value))
+        restart = box.addButton(tr("settings.restart_now"), QMessageBox.ButtonRole.AcceptRole)
+        box.addButton(tr("settings.restart_later"), QMessageBox.ButtonRole.RejectRole)
+        box.exec()
+        if box.clickedButton() is restart:
+            self.restart_requested.emit()
 
     def _on_privacy(self, value: bool) -> None:
         self.settings.hide_pc_name = value
