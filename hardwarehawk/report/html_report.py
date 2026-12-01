@@ -68,6 +68,7 @@ table.opts th {{ text-align:left; color:var(--faint); font-weight:600; font-size
         text-transform:uppercase; padding:4px 6px; border-bottom:1px solid var(--border); }}
 table.opts td {{ padding:5px 6px; border-bottom:1px solid {theme.SURFACE_2}; }}
 table.opts tr.rec td {{ color:var(--accent); font-weight:600; }}
+table.opts tr.grp td {{ color:var(--accent2); font-weight:700; padding-top:10px; border-bottom:none; }}
 .note {{ color:var(--faint); font-size:11px; margin-top:8px; }}
 .hint {{ color:var(--muted); margin:-6px 0 12px; }}
 ul.why {{ margin:8px 0 0; padding-left:18px; color:var(--text); }}
@@ -251,15 +252,25 @@ def build_html(info: SystemInfo, analysis: Analysis, hide_pc_name: bool = False)
         if sg.how_to:
             extra += f"<div class='how'><b>{_e(tr('upgrade.how_to'))}:</b> {_e(sg.how_to)}</div>"
         if sg.options:
+            pln = a.currency == "PLN"
+
+            def msrp_cell(o) -> str:
+                if not pln:
+                    return ""
+                dev = o.entry.get("price_vs_msrp") if o.kind != "cpu_platform" else None
+                return f"<td>{_e(fmt.deviation(dev))}<br><span class='lbl'>{_e(fmt.msrp_text(o.entry, a.fx)) if dev is not None else ''}</span></td>"
+
             rows = "".join(
                 f"<tr class='{'rec' if o.recommended else ''}'><td>{_e(o.name)}{' ★' if o.recommended else ''}"
                 f"<br><span class='lbl'>{_e(o.note)}</span></td><td>~{o.fps:.0f}</td>"
-                f"<td>{fmt.percent(o.gain)}</td><td>{_e(fmt.money(o.price, a.currency))}</td></tr>"
+                f"<td>{fmt.percent(o.gain)}</td><td>{_e(fmt.money(o.price, a.currency))}</td>{msrp_cell(o)}</tr>"
                 for o in sg.options
             )
+            price_header = tr("opt.price") if pln else tr("opt.msrp")
+            msrp_header = f"<th>{_e(tr('opt.vs_msrp'))}</th>" if pln else ""
             extra += (
                 f"<table class='opts'><tr><th>{_e(tr('opt.model'))}</th><th>{_e(tr('opt.fps'))}</th>"
-                f"<th>{_e(tr('opt.gain'))}</th><th>{_e(tr('opt.price'))}</th></tr>{rows}</table>"
+                f"<th>{_e(tr('opt.gain'))}</th><th>{_e(price_header)}</th>{msrp_header}</tr>{rows}</table>"
             )
             best = sg.recommended
             if best:
@@ -270,7 +281,8 @@ def build_html(info: SystemInfo, analysis: Analysis, hide_pc_name: bool = False)
         if sg.gain_text:
             side += f"<div class='gain'>{_e(sg.gain_text)}</div><div class='lbl'>{_e(tr('upgrade.expected_gain'))}</div>"
         if sg.cost_min:
-            side += f"<div class='cost'>{_e(fmt.money_range(sg.cost_min, sg.cost_max, a.currency))}</div><div class='lbl'>{_e(tr('upgrade.approx_cost'))}</div>"
+            cost_note = tr("upgrade.approx_cost") if a.currency == "PLN" else tr("upgrade.msrp_cost")
+            side += f"<div class='cost'>{_e(fmt.money_range(sg.cost_min, sg.cost_max, a.currency))}</div><div class='lbl'>{_e(cost_note)}</div>"
         return f"""
 <div class="sg" style="border-left-color:{color}">
   <div><h4>{_e(sg.title)} <span class="chip" style="color:{color}">{_e(chip_text)}</span></h4>
@@ -299,11 +311,33 @@ def build_html(info: SystemInfo, analysis: Analysis, hide_pc_name: bool = False)
     else:
         data_sources = f"<p>{_e(tr('db.footer_seed'))}</p>"
 
+    res_rows = ""
+    group = None
+    for r in a.resolution_rows:
+        if r.group != group:
+            group = r.group
+            res_rows += f"<tr class='grp'><td colspan='5'>{_e(tr('res.group_' + group.replace(':', '_')))}</td></tr>"
+        native = f" <span class='chip'>{_e(tr('res.yours'))}</span>" if r.native else ""
+        cls = "warn" if r.bottleneck != "balanced" else ""
+        res_rows += (
+            f"<tr class='{'rec' if r.native else ''}'><td>{_e(r.label)} <span class='lbl'>{fmt.resolution(r.width, r.height)}</span>{native}</td>"
+            f"<td>~{r.cpu_cap:.0f}</td><td>~{r.gpu_cap:.0f}</td>"
+            f"<td style='color:{theme.fps_color(r.fps)};font-weight:700'>~{r.fps:.0f} FPS</td>"
+            f"<td><span class='chip {cls}'>{_e(tr(f'bottleneck.{r.bottleneck}_short'))}</span></td></tr>"
+        )
+    res_table = (
+        f"<table class='opts'><tr><th>{_e(tr('res.resolution'))}</th><th>{_e(tr('res.cpu_limit'))}</th>"
+        f"<th>{_e(tr('res.gpu_limit'))}</th><th>{_e(tr('res.fps'))}</th><th>{_e(tr('res.limited_by'))}</th></tr>{res_rows}</table>"
+    )
+
     bottleneck = f"""
 <div class="card">
   <p style="margin-top:0">{_e(tr(f"bottleneck.{a.bottleneck}_text", res=fmt.resolution(a.width, a.height)))}</p>
   {_bar(tr("bottleneck.cpu_bar", cpu=a.cpu_name), a.cpu_cap / max(a.cpu_cap, a.gpu_cap, 165) / 1.05, f"~{a.cpu_cap:.0f} FPS", theme.WARN if a.bottleneck == "cpu" else None)}
   {_bar(tr("bottleneck.gpu_bar", gpu=a.gpu_name, res=fmt.resolution(a.width, a.height)), a.gpu_cap / max(a.cpu_cap, a.gpu_cap, 165) / 1.05, f"~{a.gpu_cap:.0f} FPS", theme.WARN if a.bottleneck == "gpu" else None)}
+  <h3 style="margin-top:14px">{_e(tr("bottleneck.table_title"))}</h3>
+  {res_table}
+  <p class="hint" style="margin-top:8px">{_e(tr("bottleneck.table_hint"))}</p>
   <div class="note">{_e(tr("bottleneck.disclaimer"))}</div>
 </div>"""
 

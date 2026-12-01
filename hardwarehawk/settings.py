@@ -33,15 +33,6 @@ class AppSettings:
             return self.currency
         return "PLN" if i18n.language() == "pl" else "USD"
 
-    # -- online database --------------------------------------------------
-    @property
-    def auto_update_db(self) -> bool:
-        return bool(self._store.value("auto_update_db", True, type=bool))
-
-    @auto_update_db.setter
-    def auto_update_db(self, value: bool) -> None:
-        self._store.setValue("auto_update_db", bool(value))
-
     # -- privacy ----------------------------------------------------------
     @property
     def hide_pc_name(self) -> bool:

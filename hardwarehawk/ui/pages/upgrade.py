@@ -32,7 +32,7 @@ def open_url(url: str) -> None:
 class UpgradePage(QScrollArea):
     update_requested = Signal()
 
-    def __init__(self, analysis: Analysis, building: bool = False) -> None:
+    def __init__(self, analysis: Analysis, building: bool = False, market_mismatch: bool = False) -> None:
         super().__init__()
         self.analysis = analysis
         self.setWidgetResizable(True)
@@ -46,8 +46,8 @@ class UpgradePage(QScrollArea):
 
         layout.addWidget(label(tr("upgrade.title"), "h1"))
         layout.addWidget(label(tr("upgrade.subtitle"), "muted", wrap=True))
-        if analysis.db_origin != "web" or building:
-            layout.addWidget(self._database_banner(building))
+        if analysis.db_origin != "web" or building or market_mismatch:
+            layout.addWidget(self._database_banner(building, market_mismatch))
         layout.addWidget(self._bottleneck_card())
         layout.addLayout(self._summary_row())
 
@@ -106,7 +106,7 @@ class UpgradePage(QScrollArea):
         row.addStretch(1)
         return frame
 
-    def _database_banner(self, building: bool) -> QFrame:
+    def _database_banner(self, building: bool, market_mismatch: bool = False) -> QFrame:
         frame = QFrame()
         frame.setObjectName("subcard")
         frame.setStyleSheet(f"QFrame#subcard {{ border: 1px solid {theme.WARN}; }}")
@@ -115,7 +115,8 @@ class UpgradePage(QScrollArea):
         mark = label()
         mark.setPixmap(icons.pixmap("globe", theme.WARN, 22))
         row.addWidget(mark)
-        row.addWidget(label(tr("db.banner_building") if building else tr("db.banner_seed"), wrap=True), 1)
+        text = tr("db.banner_building") if building else tr("db.banner_market") if market_mismatch else tr("db.banner_seed")
+        row.addWidget(label(text, wrap=True), 1)
         if not building:
             button = QPushButton(tr("db.build_now"))
             button.setObjectName("primary")
@@ -137,8 +138,47 @@ class UpgradePage(QScrollArea):
             PerfBar(tr("bottleneck.gpu_bar", gpu=a.gpu_name, res=fmt.resolution(a.width, a.height)), a.gpu_cap / scale, f"~{a.gpu_cap:.0f} FPS", gpu_color, height=12)
         )
         card.body.addWidget(label(tr("bottleneck.result", fps=round(a.fps), refresh=a.refresh or "?"), "accent", wrap=True))
+        card.body.addWidget(label(tr("bottleneck.table_title").upper(), "cardTitle"))
+        card.body.addWidget(self._resolution_table())
+        card.body.addWidget(label(tr("bottleneck.table_hint"), "muted", wrap=True))
         card.body.addWidget(label(tr("bottleneck.disclaimer"), "faint", wrap=True))
         return card
+
+    def _resolution_table(self) -> QFrame:
+        """Bottleneck per popular resolution (16:9 plus the monitor's ultrawide group)."""
+        frame = QFrame()
+        frame.setObjectName("subcard")
+        grid = QGridLayout(frame)
+        grid.setContentsMargins(14, 10, 14, 10)
+        grid.setHorizontalSpacing(20)
+        grid.setVerticalSpacing(6)
+        headers = [tr("res.resolution"), tr("res.cpu_limit"), tr("res.gpu_limit"), tr("res.fps"), tr("res.limited_by")]
+        for column, text in enumerate(headers):
+            grid.addWidget(label(text.upper(), "cardTitle"), 0, column)
+        row = 1
+        group = None
+        for r in self.analysis.resolution_rows:
+            if r.group != group:
+                group = r.group
+                grid.addWidget(label(f"<b style='color:{theme.ACCENT_2}'>{tr('res.group_' + group.replace(':', '_'))}</b>"), row, 0, 1, 5)
+                row += 1
+            style = f"color:{theme.ACCENT}; font-weight:600;" if r.native else ""
+            name = f"{r.label} <span style='color:{theme.FAINT}'>{fmt.resolution(r.width, r.height)}</span>"
+            if r.native:
+                name += f" &nbsp;<span style='color:{theme.ACCENT}'>● {tr('res.yours')}</span>"
+            name_label = label(name)
+            name_label.setStyleSheet(style)
+            grid.addWidget(name_label, row, 0)
+            grid.addWidget(label(f"~{r.cpu_cap:.0f}"), row, 1)
+            grid.addWidget(label(f"~{r.gpu_cap:.0f}"), row, 2)
+            fps_label = label(f"~{r.fps:.0f} FPS")
+            fps_label.setStyleSheet(f"color:{theme.fps_color(r.fps)}; font-weight:700;")
+            grid.addWidget(fps_label, row, 3)
+            color = theme.ACCENT if r.bottleneck == "balanced" else theme.WARN
+            grid.addWidget(Chip(tr(f"bottleneck.{r.bottleneck}_short"), color), row, 4, Qt.AlignmentFlag.AlignLeft)
+            row += 1
+        grid.setColumnStretch(0, 1)
+        return frame
 
     def _summary_row(self) -> QHBoxLayout:
         """Three plain-language tiles: what to buy, what to fix, what is fine."""
@@ -321,7 +361,8 @@ class UpgradeCard(QFrame):
         if s.cost_min:
             side.addSpacing(8)
             side.addWidget(label(fmt.money_range(s.cost_min, s.cost_max, currency), "bigValue"))
-            side.addWidget(label(tr("upgrade.approx_cost"), "faint"))
+            cost_note = tr("upgrade.approx_cost") if currency == "PLN" else tr("upgrade.msrp_cost")
+            side.addWidget(label(cost_note, "faint"))
         side.addStretch(1)
         outer.addLayout(side)
 
@@ -335,9 +376,16 @@ class UpgradeCard(QFrame):
         grid.setContentsMargins(14, 10, 14, 10)
         grid.setHorizontalSpacing(18)
         grid.setVerticalSpacing(6)
-        headers = [tr("opt.model"), tr("opt.fps"), tr("opt.gain"), tr("opt.price"), ""]
+        pln = currency == "PLN"
+        headers = [tr("opt.model"), tr("opt.fps"), tr("opt.gain"), tr("opt.price") if pln else tr("opt.msrp")]
+        if pln:
+            headers.append(tr("opt.vs_msrp"))
+        headers.append("")
         for column, text in enumerate(headers):
-            grid.addWidget(label(text.upper(), "cardTitle"), 0, column)
+            header = label(text.upper(), "cardTitle")
+            if text == tr("opt.vs_msrp"):
+                header.setToolTip(tr("opt.vs_msrp_tip"))
+            grid.addWidget(header, 0, column)
         for row, option in enumerate(s.options, start=1):
             badge = f" &nbsp;<span style='color:{theme.ACCENT}'>★ {tr('opt.best_value')}</span>" if option.recommended else ""
             name = label(f"<b>{option.name}</b>{badge}<br><span style='color:{theme.FAINT}; font-size:11px'>{option.note}</span>", wrap=True)
@@ -345,10 +393,20 @@ class UpgradeCard(QFrame):
             grid.addWidget(label(f"~{option.fps:.0f}"), row, 1)
             grid.addWidget(label(fmt.percent(option.gain), "accent"), row, 2)
             grid.addWidget(label(fmt.money(option.price, currency)), row, 3)
+            column = 4
+            if pln:
+                dev = option.entry.get("price_vs_msrp") if option.kind != "cpu_platform" else None
+                dev_label = label(fmt.deviation(dev))
+                if dev is not None:
+                    color = theme.DANGER if dev > 0.25 else theme.WARN if dev > 0.10 else theme.ACCENT
+                    dev_label.setStyleSheet(f"color:{color}; font-weight:600;")
+                    dev_label.setToolTip(tr("opt.vs_msrp_row", msrp=fmt.msrp_text(option.entry, self.analysis.fx)))
+                grid.addWidget(dev_label, row, 4)
+                column = 5
             details = QPushButton(tr("opt.details"))
             details.setObjectName("primary" if option.recommended else "ghost")
             details.setCursor(Qt.CursorShape.PointingHandCursor)
             details.clicked.connect(lambda _=False, o=option: self.show_details(o))
-            grid.addWidget(details, row, 4)
+            grid.addWidget(details, row, column)
         grid.setColumnStretch(0, 1)
         return frame

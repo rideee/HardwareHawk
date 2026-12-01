@@ -55,18 +55,14 @@ class SettingsPage(QScrollArea):
         # -- online data -----------------------------------------------------------
         online = Card(tr("settings.database"), "globe")
         online.body.addWidget(label(tr("settings.database_hint"), "faint", wrap=True))
-        self.auto_update = QCheckBox(tr("settings.auto_update"))
-        self.auto_update.setChecked(settings.auto_update_db)
-        self.auto_update.toggled.connect(lambda value: setattr(settings, "auto_update_db", value))
-        online.body.addWidget(self.auto_update)
 
         row = QHBoxLayout()
         if db.origin == "web":
-            status = tr("settings.db_web", date=db.built_at.replace("T", " ")[:16])
+            status = tr("settings.db_web", date=db.built_at.replace("T", " ")[:16]) + "  ·  " + tr("settings.db_manual")
         else:
             status = tr("settings.db_seed")
         row.addWidget(label(status, "kvValue", wrap=True), 1)
-        update_btn = QPushButton(tr("db.building") if building else tr("db.build_now"))
+        update_btn = QPushButton(tr("db.building") if building else (tr("db.rebuild") if db.origin == "web" else tr("db.build_now")))
         update_btn.setObjectName("primary")
         update_btn.setIcon(icons.icon("refresh", "#06231C"))
         update_btn.setEnabled(not building)

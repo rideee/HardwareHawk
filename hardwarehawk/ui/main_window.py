@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ctypes
+import datetime as dt
 import logging
 
 from PySide6.QtCore import QEasingCurve, QPropertyAnimation, Qt, QThread, QTimer, Signal
@@ -37,7 +38,8 @@ from .widgets import PerfBar, Spinner, label
 log = logging.getLogger(__name__)
 
 NAV_ITEMS = [("overview", "nav.overview"), ("upgrade", "nav.upgrade"), ("report", "nav.report"), ("settings", "nav.settings")]
-DB_MAX_AGE_DAYS = 7
+DB_WARN_DAYS = 7  # yellow: worth refreshing
+DB_OLD_DAYS = 30  # red: should be refreshed
 
 
 class Worker(QThread):
@@ -133,6 +135,7 @@ class MainWindow(QMainWindow):
         self.loading = self._build_loading()
         self.stack.addWidget(self.loading)
         self.pages: dict[str, QWidget] = {}
+        self._update_db_status()
         self.start_scan()
 
     # -- window chrome --------------------------------------------------------
@@ -209,6 +212,16 @@ class MainWindow(QMainWindow):
         self.rescan_btn.setIcon(icons.icon("refresh", theme.MUTED))
         self.rescan_btn.clicked.connect(self.start_scan)
         layout.addWidget(self.rescan_btn)
+
+        # Benchmark & price database: built once, refreshed only when the user asks.
+        self.db_btn = QPushButton(tr("db.rebuild"))
+        self.db_btn.setObjectName("ghost")
+        self.db_btn.setIcon(icons.icon("globe", theme.MUTED))
+        self.db_btn.clicked.connect(lambda: self.update_database())
+        layout.addWidget(self.db_btn)
+        self.db_status = label("", "faint", wrap=True)
+        self.db_status.setContentsMargins(4, 2, 4, 0)
+        layout.addWidget(self.db_status)
         layout.addSpacing(8)
         layout.addWidget(label(f"v{__version__}", "faint"))
         return sidebar
@@ -219,6 +232,7 @@ class MainWindow(QMainWindow):
             self.nav_buttons[key].setText(tr(text_key))
         self.rescan_btn.setText(tr("nav.rescan"))
         self.build_title.setText(tr("db.building"))
+        self._update_db_status()
         self.loading_text.setText(tr("loading.title"))
         self.loading_sub.setText(tr("loading.subtitle"))
 
@@ -263,8 +277,8 @@ class MainWindow(QMainWindow):
         for button in self.nav_buttons.values():
             button.setEnabled(True)
         self.build_pages(keep="overview" if not self.pages else None)
-        stale = self.db.origin != "web" or self.db.age_days() > DB_MAX_AGE_DAYS
-        if self.settings.auto_update_db and stale and not self._auto_update_done:
+        # Built automatically only once - when no database exists yet. Afterwards only on request.
+        if self.db.origin != "web" and not self._auto_update_done:
             self._auto_update_done = True
             self.update_database(silent=True)
 
@@ -273,6 +287,7 @@ class MainWindow(QMainWindow):
         if self.building or self.info is None:
             return
         self.building = True
+        self.db_btn.setEnabled(False)
         self.build_box.show()
         self.build_bar.set_value(0, "")
         self.build_step.setText("")
@@ -281,8 +296,9 @@ class MainWindow(QMainWindow):
         if self.db.origin != "web":
             self.build_pages()  # show the "building" banner instead of the "seed data" one
         info = self.info
+        market = "PL" if self.settings.effective_currency() == "PLN" else "INT"
         self._run(
-            lambda progress: build_database(progress, [gpu.name for gpu in info.gpus], info.cpu.name),
+            lambda progress: build_database(progress, [gpu.name for gpu in info.gpus], info.cpu.name, market),
             self._on_db_built,
             progress=self._on_build_progress,
         )
@@ -293,6 +309,7 @@ class MainWindow(QMainWindow):
 
     def _on_db_built(self, result) -> None:
         self.building = False
+        self.db_btn.setEnabled(True)
         self.build_box.hide()
         if isinstance(result, HardwareDatabase):
             self.db = result
@@ -300,7 +317,29 @@ class MainWindow(QMainWindow):
             self.toast.show_message(tr("db.built", gpus=len(result.gpus), cpus=len(result.cpus), shops=shops or "—"), 6000)
         else:
             self.toast.show_message(tr("db.build_failed"), 6000)
+        self._update_db_status()
         self.build_pages()
+
+    def _update_db_status(self) -> None:
+        """Sidebar line with the build date, yellow after a week and red after a month."""
+        if self.db.origin != "web":
+            text, color = tr("db.status_none"), theme.WARN
+            self.db_btn.setText(tr("db.build_now"))
+        else:
+            age = self.db.age_days()
+            try:
+                built = dt.datetime.fromisoformat(self.db.built_at).strftime("%d.%m.%Y %H:%M")
+            except ValueError:
+                built = self.db.built_at
+            if age > DB_OLD_DAYS:
+                text, color = tr("db.status_old", date=built, days=int(age)), theme.DANGER
+            elif age > DB_WARN_DAYS:
+                text, color = tr("db.status_week", date=built, days=int(age)), theme.WARN
+            else:
+                text, color = tr("db.status_ok", date=built), theme.FAINT
+            self.db_btn.setText(tr("db.rebuild"))
+        self.db_status.setText(text)
+        self.db_status.setStyleSheet(f"color:{color}; font-size:11px;")
 
 
     # -- pages -----------------------------------------------------------------
@@ -321,7 +360,8 @@ class MainWindow(QMainWindow):
             self.stack.removeWidget(page)
             page.deleteLater()
         overview = OverviewPage(self.info, analysis, hide_name)
-        upgrade = UpgradePage(analysis, building=self.building)
+        market_mismatch = self.db.origin == "web" and (currency == "PLN") != (self.db.data.get("market", "PL") == "PL")
+        upgrade = UpgradePage(analysis, building=self.building, market_mismatch=market_mismatch)
         upgrade.update_requested.connect(self.update_database)
         host = "PC" if hide_name else self.info.os.hostname
         report = ReportPage(build_html(self.info, analysis, hide_name), host)

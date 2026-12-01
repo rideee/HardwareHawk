@@ -78,7 +78,24 @@ def _value_reasons(analysis: Analysis, suggestion: Suggestion, option: UpgradeOp
         out.reasons.append(tr("why.vs_pricier", other=pricier.name, pp=_pp(diff_gain), cost=fmt.money(diff_price, currency), per=per))
 
 
-def _shop_links(entry: dict, query: str, out: Explanation) -> None:
+def _msrp_lines(analysis: Analysis, entry: dict, out: Explanation) -> None:
+    """Compare the shop price with the manufacturer's suggested price (PLN market only)."""
+    if analysis.currency != "PLN" or entry.get("price_vs_msrp") is None:
+        return
+    deviation = entry["price_vs_msrp"]
+    msrp = fmt.msrp_text(entry, analysis.fx)
+    if deviation > 0.10:
+        out.cautions.append(tr("why.msrp_above", pct=fmt.deviation(deviation), msrp=msrp))
+    elif deviation < -0.02:
+        out.reasons.append(tr("why.msrp_below", pct=fmt.deviation(deviation), msrp=msrp))
+    else:
+        out.reasons.append(tr("why.msrp_near", msrp=msrp))
+
+
+def _shop_links(analysis: Analysis, entry: dict, query: str, out: Explanation) -> None:
+    """Polish market: offers found plus comparison links. Elsewhere no shop prices are searched."""
+    if analysis.currency != "PLN":
+        return
     group = tr("src.group_shops")
     if entry.get("price_url"):
         shop = entry.get("price_shop") or "shop"
@@ -87,6 +104,7 @@ def _shop_links(entry: dict, query: str, out: Explanation) -> None:
         if link.get("min"):
             out.links.append((group, tr("src.shop_search", shop=link["shop"], price=fmt.money(link["min"], "PLN")), link["url"]))
     out.links.append((group, tr("src.compare_prices"), price_search_url(query)))
+    out.links.append((group, tr("src.allegro"), sources.ALLEGRO_SEARCH_URL.format(query=quote_plus(query))))
 
 
 # ---------------------------------------------------------------------------
@@ -121,6 +139,7 @@ def _explain_gpu(analysis: Analysis, suggestion: Suggestion, option: UpgradeOpti
         out.cautions.append(tr("why.gpu.psu", psu=entry["psu_w"]))
     if entry.get("offers"):
         out.reasons.append(tr("why.offers", count=entry["offers"], shop=entry.get("price_shop", "")))
+    _msrp_lines(analysis, entry, out)
 
     out.about = entry.get("notes_pl" if language() == "pl" else "notes_en", "")
     out.specs = [
@@ -130,8 +149,8 @@ def _explain_gpu(analysis: Analysis, suggestion: Suggestion, option: UpgradeOpti
     ]
     if bench.get("rt_rel_1440"):
         out.specs.append((tr("spec.rt_index"), f"{bench['rt_rel_1440']:.1f} / 100"))
-    if entry.get("price_usd"):
-        out.specs.append((tr("spec.msrp"), fmt.money(entry["price_usd"], "USD")))
+    if entry.get("msrp_usd"):
+        out.specs.append((tr("spec.msrp"), fmt.msrp_text(entry, analysis.fx)))
     out.specs.append((tr("spec.data_source"), tr(f"src.perf_{entry.get('perf_source', 'catalog')}")))
 
     # Measured results (Tom's Hardware, Ultra settings) next to the estimate at the user's resolution.
@@ -150,7 +169,7 @@ def _explain_gpu(analysis: Analysis, suggestion: Suggestion, option: UpgradeOpti
         (bench_group, tr("src.yt_compare", current=current, name=name), benchmark_search_url(f"{current} vs {name}")),
         (bench_group, tr("src.reviews", name=name), f"https://www.google.com/search?q={quote_plus(name + ' review')}"),
     ]
-    _shop_links(entry, name, out)
+    _shop_links(analysis, entry, name, out)
     return out
 
 
@@ -179,6 +198,7 @@ def _explain_cpu(analysis: Analysis, suggestion: Suggestion, option: UpgradeOpti
         out.cautions.append(tr("why.cpu.gpu_bound", res=res))
     if "x3d" in entry["name"].lower():
         out.reasons.append(tr("why.cpu.x3d"))
+    _msrp_lines(analysis, entry, out)
 
     out.about = entry.get("notes_pl" if language() == "pl" else "notes_en", "")
     out.specs = [
@@ -186,6 +206,8 @@ def _explain_cpu(analysis: Analysis, suggestion: Suggestion, option: UpgradeOpti
         (tr("spec.memory"), entry.get("memory") or "—"),
         (tr("spec.cpu_index"), f"{entry['index']:.1f} / 100"),
     ]
+    if entry.get("msrp_usd"):
+        out.specs.append((tr("spec.msrp"), fmt.msrp_text(entry, analysis.fx)))
     for label_key, key in (("spec.arch", "architecture"), ("spec.cores", "cores"), ("spec.clocks", "clocks"), ("spec.power", "power")):
         if entry.get(key):
             out.specs.append((tr(label_key), entry[key]))
@@ -205,5 +227,5 @@ def _explain_cpu(analysis: Analysis, suggestion: Suggestion, option: UpgradeOpti
         (bench_group, tr("src.yt_compare", current=current, name=name), benchmark_search_url(f"{current} vs {name} gaming")),
         (bench_group, tr("src.reviews", name=name), f"https://www.google.com/search?q={quote_plus(name + ' review gaming')}"),
     ]
-    _shop_links(entry, name, out)
+    _shop_links(analysis, entry, name, out)
     return out

@@ -33,7 +33,8 @@ with an estimated FPS gain and an approximate price.
   free space per volume), monitors (model name, resolution, current and max refresh rate,
   diagonal, scaling) and the operating system.
 - **Gaming score and FPS estimates** at 1080p / 1440p / UWQHD / 4K and at your native resolution.
-- **Bottleneck analysis**: CPU limit vs GPU limit at your resolution.
+- **Bottleneck analysis**: CPU limit vs GPU limit at your resolution, plus a table for 1080p / 1440p / 4K
+  and - for ultrawide monitors - the matching 21:9 or 32:9 resolutions.
 - **Potential upgrade** tab, grouped by what each item means for you:
   - **Settings to fix (free)**: things configured wrongly in your PC (XMP/EXPO off, monitor below its max
     refresh rate, non-native resolution), each with step-by-step instructions,
@@ -46,8 +47,12 @@ with an estimated FPS gain and an approximate price.
   resolution, comparison with cheaper and pricier alternatives, VRAM, ray tracing, CPU headroom,
   PSU requirement, stock), product description and specs, measured FPS next to your current part,
   and links to the sources: Tom's Hardware, PassMark, TechPowerUp, YouTube comparisons and shop offers.
-- **Self-built database**: HardwareHawk downloads gaming benchmarks and current shop prices
-  itself and keeps the result locally (see below).
+- **Self-built database**: HardwareHawk downloads gaming benchmarks and prices itself, once, and keeps
+  using them until you click **Rebuild database** (under *Rescan hardware*). The build date is shown
+  there - yellow after a week, red after a month.
+- **Suggested price comparison**: in Poland every shop price is compared with the manufacturer's
+  suggested price (US MSRP converted at the NBP rate incl. 23% VAT), e.g. *+50% above the suggested
+  price*. Outside Poland no shops are searched - the manufacturer's suggested prices (MSRP) are shown.
 - **Reports**: export your configuration and recommendations to **PDF** or to a self-contained
   **HTML** file ([sample PDF](docs/sample_report_pl.pdf)). Optionally hide the PC name.
 - **English and Polish**: the language follows Windows and can be changed in Settings.
@@ -85,21 +90,23 @@ The result is `dist\HardwareHawk\HardwareHawk.exe`. Ready builds are attached to
 
 ### Where the data comes from
 
-On first start (and then whenever the data is older than 7 days, or when you click
-**Build database from internet**) HardwareHawk reads these public pages and builds
-`%APPDATA%\HardwareHawk\hardware_db.json`:
+On first start - and afterwards only when you click **Rebuild database** - HardwareHawk reads these
+public pages and builds `%APPDATA%\HardwareHawk\hardware_db.json`:
 
 | Source | Used for |
 |---|---|
 | [Tom's Hardware GPU benchmarks hierarchy](https://www.tomshardware.com/reviews/gpu-hierarchy,4388.html) | measured FPS of ~50 graphics cards at 1080p / 1440p / 4K Ultra and in ray tracing |
 | [Tom's Hardware CPU benchmarks hierarchy](https://www.tomshardware.com/reviews/cpu-hierarchy,4312.html) | gaming score, architecture, cores, clocks, power and US street price of current CPUs |
 | [PassMark](https://www.videocardbenchmark.net/gpu_list.php) ([CPU](https://www.cpubenchmark.net/singleThread.html)) | fallback scores for your own parts when Tom's Hardware no longer tests them |
-| [x-kom](https://www.x-kom.pl) and [Ceneo](https://www.ceneo.pl) | current lowest prices in PLN and whether a part is still sold |
+| Tom's Hardware (both tables) | manufacturer's suggested prices (US MSRP) |
+| [NBP](https://api.nbp.pl) | USD/PLN exchange rate to convert MSRPs to PLN incl. VAT (Poland only) |
+| [x-kom](https://www.x-kom.pl), [Morele](https://www.morele.net), [Komputronik](https://www.komputronik.pl), [Ceneo](https://www.ceneo.pl) | current lowest prices in PLN and whether a part is still sold (Poland only) |
 
 The performance model's constants (FPS per index point, how FPS scales with resolution, the
 CPU limit) are fitted to the downloaded measurements on every build. Only parts that could be an
 upgrade for your PC are priced, with one request per shop at a time and a pause between requests.
-If a shop shows an anti-bot check it is skipped for that build. Without internet the app uses a
+If a shop shows an anti-bot check or blocks requests it is skipped for that build (Ceneo and
+Komputronik often do; Allegro always does, so it is only offered as a search link). Without internet the app uses a
 bundled catalog ([`tools/build_seed.py`](tools/build_seed.py)) with approximate data.
 
 ### How the estimates work
@@ -137,7 +144,10 @@ Price and benchmark buttons open your web browser.
 
 ### License
 
-[MIT](LICENSE)
+[CC BY-NC-SA 4.0](LICENSE) - free to use, modify and share; **no commercial use**; forks and modified
+versions must be released under the same license, so the project always stays open. Note that this is a
+"source-available" license rather than an OSI-approved open-source license, because it forbids commercial
+use. Versions 1.0.0 and 1.1.0 were released under MIT.
 
 ---
 
@@ -155,7 +165,8 @@ rozsądne pieniądze**, z szacowanym wzrostem FPS i orientacyjną ceną.
   dyski (NVMe / SATA / HDD, wolne miejsce na partycjach), monitory (model, rozdzielczość, aktualne
   i maksymalne odświeżanie, przekątna, skalowanie) oraz system operacyjny.
 - **Wynik w grach i szacowane FPS** w 1080p / 1440p / UWQHD / 4K oraz w natywnej rozdzielczości.
-- **Analiza wąskiego gardła**: limit CPU i limit GPU w Twojej rozdzielczości.
+- **Analiza wąskiego gardła**: limit CPU i limit GPU w Twojej rozdzielczości oraz tabela dla 1080p / 1440p / 4K
+  i - przy monitorach panoramicznych - odpowiednich rozdzielczości 21:9 lub 32:9.
 - Zakładka **Potencjalny upgrade** podzielona według tego, co dana pozycja dla Ciebie oznacza:
   - **Do poprawienia w ustawieniach (za darmo)**: rzeczy źle ustawione w komputerze (wyłączony XMP/EXPO,
     monitor poniżej maksymalnego odświeżania, rozdzielczość inna niż natywna) z instrukcją krok po kroku,
@@ -168,8 +179,12 @@ rozsądne pieniądze**, z szacowanym wzrostem FPS i orientacyjną ceną.
   rozdzielczości, porównanie z tańszą i droższą alternatywą, VRAM, ray tracing, zapas procesora,
   wymagany zasilacz, dostępność), opis i specyfikacja, zmierzone FPS obok Twojej obecnej części
   oraz linki do źródeł: Tom's Hardware, PassMark, TechPowerUp, porównania na YouTube i oferty sklepów.
-- **Samodzielnie budowana baza**: HardwareHawk sam pobiera benchmarki z gier i aktualne ceny ze
-  sklepów, a wynik zapisuje lokalnie (szczegóły niżej).
+- **Samodzielnie budowana baza**: HardwareHawk sam pobiera benchmarki z gier i ceny - raz - i używa ich,
+  dopóki nie klikniesz **Zbuduj bazę ponownie** (pod *Skanuj ponownie*). Tam też widać datę zbudowania -
+  na żółto po tygodniu, na czerwono po miesiącu.
+- **Porównanie z ceną sugerowaną**: w Polsce każda cena ze sklepu jest porównywana z ceną sugerowaną
+  przez producenta (MSRP z USA przeliczone po kursie NBP z 23% VAT), np. *+50% drożej niż cena sugerowana*.
+  Poza Polską sklepy nie są przeszukiwane - pokazywane są ceny sugerowane producenta (MSRP).
 - **Raporty**: eksport konfiguracji i rekomendacji do **PDF** lub samodzielnego pliku **HTML**
   ([przykładowy PDF](docs/sample_report_pl.pdf)). Opcjonalnie z ukrytą nazwą komputera.
 - **Polski i angielski**: język zgodny z systemem Windows, do zmiany w Ustawieniach.
@@ -207,21 +222,23 @@ Wynik: `dist\HardwareHawk\HardwareHawk.exe`. Gotowe wersje są w zakładce
 
 ### Skąd pochodzą dane
 
-Przy pierwszym uruchomieniu (a potem zawsze, gdy dane mają więcej niż 7 dni, albo po kliknięciu
-**Zbuduj bazę z internetu**) HardwareHawk odczytuje te publiczne strony i buduje plik
-`%APPDATA%\HardwareHawk\hardware_db.json`:
+Przy pierwszym uruchomieniu - a potem tylko po kliknięciu **Zbuduj bazę ponownie** - HardwareHawk
+odczytuje te publiczne strony i buduje plik `%APPDATA%\HardwareHawk\hardware_db.json`:
 
 | Źródło | Do czego |
 |---|---|
 | [Tom's Hardware – ranking kart graficznych](https://www.tomshardware.com/reviews/gpu-hierarchy,4388.html) | zmierzone FPS ok. 50 kart w 1080p / 1440p / 4K Ultra i w ray tracingu |
 | [Tom's Hardware – ranking procesorów](https://www.tomshardware.com/reviews/cpu-hierarchy,4312.html) | wynik w grach, architektura, rdzenie, taktowanie, pobór mocy i cena w USA |
 | [PassMark](https://www.videocardbenchmark.net/gpu_list.php) ([CPU](https://www.cpubenchmark.net/singleThread.html)) | zapasowe wyniki dla Twoich części, których Tom's Hardware już nie testuje |
-| [x-kom](https://www.x-kom.pl) i [Ceneo](https://www.ceneo.pl) | aktualne najniższe ceny w PLN i informacja, czy część jest jeszcze w sprzedaży |
+| Tom's Hardware (obie tabele) | ceny sugerowane przez producentów (MSRP w USA) |
+| [NBP](https://api.nbp.pl) | kurs USD/PLN do przeliczenia MSRP na złotówki z VAT (tylko Polska) |
+| [x-kom](https://www.x-kom.pl), [Morele](https://www.morele.net), [Komputronik](https://www.komputronik.pl), [Ceneo](https://www.ceneo.pl) | aktualne najniższe ceny w PLN i informacja, czy część jest w sprzedaży (tylko Polska) |
 
 Stałe modelu wydajności (FPS na punkt indeksu, skalowanie z rozdzielczością, limit procesora)
 są przy każdym budowaniu dopasowywane do pobranych pomiarów. Wyceniane są tylko części, które
 mogą być upgradem dla Twojego komputera, po jednym zapytaniu do sklepu naraz i z przerwą między
-zapytaniami. Jeśli sklep pokaże zabezpieczenie antybotowe, jest pomijany przy tym budowaniu.
+zapytaniami. Jeśli sklep pokaże zabezpieczenie antybotowe lub zablokuje zapytania, jest pomijany przy tym budowaniu
+(Ceneo i Komputronik robią to często, Allegro zawsze - dlatego jest dostępne tylko jako link).
 Bez internetu program korzysta z wbudowanego katalogu ([`tools/build_seed.py`](tools/build_seed.py))
 z orientacyjnymi danymi.
 
@@ -247,4 +264,7 @@ można wyłączyć w Ustawieniach). Przyciski cen i benchmarków otwierają prze
 
 ### Licencja
 
-[MIT](LICENSE)
+[CC BY-NC-SA 4.0](LICENSE) - można używać, modyfikować i udostępniać za darmo; **bez użytku komercyjnego**;
+forki i zmodyfikowane wersje muszą być wydane na tej samej licencji, więc projekt zawsze pozostaje otwarty.
+Formalnie to licencja typu „source-available”, a nie zatwierdzona przez OSI licencja open source, bo zakazuje
+użytku komercyjnego. Wersje 1.0.0 i 1.1.0 zostały wydane na licencji MIT.

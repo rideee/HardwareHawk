@@ -68,10 +68,19 @@ class ProductDialog(QDialog):
         prices.addWidget(label(fmt.money(option.price, currency), "h1"), 0, Qt.AlignmentFlag.AlignRight)
         price_note = tr("detail.price_live", shop=entry.get("price_shop", "")) if entry.get("price_source") == "shops" else tr("detail.price_catalog")
         if currency != "PLN":
-            price_note = tr("detail.price_usd")  # USD figures are US list / street prices from Tom's Hardware
+            price_note = tr("detail.price_usd")  # outside Poland: manufacturer's suggested price only
         if option.kind == "cpu_platform":
             price_note = tr("detail.price_platform")
         prices.addWidget(label(price_note, "faint"), 0, Qt.AlignmentFlag.AlignRight)
+        if currency == "PLN" and entry.get("msrp_usd") and option.kind != "cpu_platform":
+            msrp_line = tr("detail.msrp_line", msrp=fmt.msrp_text(entry, analysis.fx))
+            prices.addWidget(label(msrp_line, "faint"), 0, Qt.AlignmentFlag.AlignRight)
+            if entry.get("price_vs_msrp") is not None:
+                dev = entry["price_vs_msrp"]
+                text = tr("detail.vs_msrp_more", pct=fmt.deviation(dev)) if dev > 0.005 else (
+                    tr("detail.vs_msrp_less", pct=fmt.deviation(dev)) if dev < -0.005 else tr("detail.vs_msrp_equal"))
+                color = theme.DANGER if dev > 0.25 else theme.WARN if dev > 0.10 else theme.ACCENT
+                prices.addWidget(Chip(text, color), 0, Qt.AlignmentFlag.AlignRight)
         prices.addWidget(label(tr("sg.gain_fps", gain=fmt.percent(option.gain)), "gain"), 0, Qt.AlignmentFlag.AlignRight)
         head.addLayout(prices)
         layout.addLayout(head)

@@ -51,3 +51,20 @@ def resolution(width: int, height: int) -> str:
 
 def yes_no(value: bool) -> str:
     return i18n.tr("common.yes") if value else i18n.tr("common.no")
+
+
+def msrp_text(entry: dict, fx: dict) -> str:
+    """'$599 ≈ 3 004 zł' (PLN equivalent incl. VAT when an exchange rate is known)."""
+    usd = entry.get("msrp_usd")
+    if not usd:
+        return ""
+    if entry.get("msrp_pln") and fx:
+        return f"{money(usd, 'USD')} ≈ {money(entry['msrp_pln'], 'PLN')}"
+    return money(usd, "USD")
+
+
+def deviation(value: float | None) -> str:
+    """Signed percentage of a price vs the suggested price, e.g. '+48%' / '−5%'."""
+    if value is None:
+        return "—"
+    return f"+{value * 100:.0f}%" if value >= 0 else f"\u2212{abs(value) * 100:.0f}%"

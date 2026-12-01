@@ -31,12 +31,40 @@ SOFT_MIN_POWER = 4.0
 REFERENCE_PIXELS = 2560 * 1440
 SCORE_TARGET_FPS = 120.0
 
-RESOLUTIONS = [
-    ("1080p", 1920, 1080),
-    ("1440p", 2560, 1440),
-    ("UWQHD", 3440, 1440),
-    ("4K", 3840, 2160),
-]
+# Popular resolutions per aspect-ratio group. 16:9 is always shown; an ultrawide group is added
+# when the monitor itself is ultrawide (21:9 or 32:9).
+RESOLUTION_GROUPS = {
+    "16:9": [("1080p", 1920, 1080), ("1440p", 2560, 1440), ("4K", 3840, 2160)],
+    "21:9": [("UW-FHD", 2560, 1080), ("UWQHD", 3440, 1440), ("UW-5K", 5120, 2160)],
+    "32:9": [("DFHD", 3840, 1080), ("DQHD", 5120, 1440), ("DUHD", 7680, 2160)],
+}
+
+
+def aspect_group(width: int, height: int) -> str:
+    ratio = width / height if height else 16 / 9
+    if ratio >= 3.2:
+        return "32:9"
+    if ratio >= 2.2:
+        return "21:9"
+    return "16:9"
+
+
+def classify(gpu_cap: float, cpu_cap: float) -> str:
+    ratio = gpu_cap / cpu_cap
+    return "gpu" if ratio < 0.85 else "cpu" if ratio > 1.18 else "balanced"
+
+
+@dataclass
+class ResolutionRow:
+    label: str
+    width: int
+    height: int
+    group: str
+    gpu_cap: float
+    cpu_cap: float
+    fps: float
+    bottleneck: str
+    native: bool = False
 
 KIND_ORDER = {"fix": 0, "upgrade": 1, "tip": 2, "ok": 3}
 IMPACT_ORDER = {"big": 0, "medium": 1, "small": 2, "": 3}
@@ -111,6 +139,7 @@ class Analysis:
     fps: float
     fps_by_resolution: list[tuple[str, int, int, float]]
     bottleneck: str  # gpu | cpu | balanced
+    resolution_rows: list[ResolutionRow]
     score: int
     currency: str
     db_origin: str
@@ -120,6 +149,7 @@ class Analysis:
     cpu_entry: dict | None = None
     gpu_vram_gb: float = 0.0
     model: dict = field(default_factory=dict)
+    fx: dict = field(default_factory=dict)  # {"usd_pln", "date", "vat"} used for MSRP conversion
     suggestions: list[Suggestion] = field(default_factory=list)
 
     def of_kind(self, kind: str) -> list[Suggestion]:
@@ -244,12 +274,9 @@ class UpgradeAdvisor:
 
     # -- analysis -----------------------------------------------------------
     def analyse(self) -> Analysis:
-        ratio = self.gpu_cap / self.cpu_cap
-        bottleneck = "gpu" if ratio < 0.85 else "cpu" if ratio > 1.18 else "balanced"
-        by_res = [(label, w, h, combine(self.model.gpu_cap(self.gpu_index, w, h), self.cpu_cap)) for label, w, h in RESOLUTIONS]
-        if not any(w == self.width and h == self.height for _, w, h in RESOLUTIONS):
-            by_res.append((tr("perf.native"), self.width, self.height, self.fps))
-            by_res.sort(key=lambda r: r[1] * r[2])
+        bottleneck = classify(self.gpu_cap, self.cpu_cap)
+        rows = self._resolution_rows()
+        by_res = [(r.label, r.width, r.height, r.fps) for r in rows]
 
         suggestions: list[Suggestion] = []
         for builder in (self._gpu, self._cpu, self._ram, self._storage, self._display, self._driver):
@@ -272,6 +299,7 @@ class UpgradeAdvisor:
             fps=self.fps,
             fps_by_resolution=by_res,
             bottleneck=bottleneck,
+            resolution_rows=rows,
             score=int(min(100, round(self.fps / SCORE_TARGET_FPS * 100))),
             currency=self.currency,
             db_origin=self.db.origin,
@@ -281,8 +309,25 @@ class UpgradeAdvisor:
             cpu_entry=self.cpu_entry,
             gpu_vram_gb=self.gpu_vram,
             model={"gpu_k": self.model.gpu_k, "cpu_k": self.model.cpu_k, "pixel_exp": self.model.pixel_exp},
+            fx=self.db.data.get("fx", {}),
             suggestions=suggestions,
         )
+
+    def _resolution_rows(self) -> list[ResolutionRow]:
+        native_group = aspect_group(self.width, self.height)
+        groups = ["16:9"] + ([native_group] if native_group != "16:9" else [])
+        rows: list[ResolutionRow] = []
+        for group in groups:
+            for label, w, h in RESOLUTION_GROUPS[group]:
+                gpu_cap = self.model.gpu_cap(self.gpu_index, w, h)
+                rows.append(ResolutionRow(label, w, h, group, gpu_cap, self.cpu_cap, combine(gpu_cap, self.cpu_cap),
+                                          classify(gpu_cap, self.cpu_cap), native=(w == self.width and h == self.height)))
+        if not any(r.native for r in rows):
+            rows.append(ResolutionRow(tr("perf.native"), self.width, self.height, native_group, self.gpu_cap, self.cpu_cap,
+                                      self.fps, classify(self.gpu_cap, self.cpu_cap), native=True))
+        order = {group: i for i, group in enumerate(groups)}
+        rows.sort(key=lambda r: (order.get(r.group, 9), r.width * r.height))
+        return rows
 
     # -- GPU ----------------------------------------------------------------
     def _gpu(self, bottleneck: str) -> list[Suggestion]:

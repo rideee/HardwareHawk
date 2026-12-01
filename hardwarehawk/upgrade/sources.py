@@ -3,8 +3,10 @@
 * Tom's Hardware GPU hierarchy  - measured gaming FPS (1080p / 1440p / 4K, raster and ray tracing)
 * Tom's Hardware CPU hierarchy  - gaming score, street price, architecture, cores, clocks, power
 * PassMark (videocardbenchmark.net / cpubenchmark.net) - fallback scores for older hardware
-* x-kom.pl - current shop prices in PLN with stock status (structured page data)
+* x-kom.pl, morele.net, komputronik.pl - current shop prices in PLN with stock status
 * Ceneo.pl - price comparison across Polish shops (skipped automatically when it asks for a bot check)
+* Allegro.pl - blocks automated reading (captcha), so it is only offered as a search link
+* NBP (Narodowy Bank Polski) - USD/PLN exchange rate used to convert manufacturer MSRPs
 
 Every parser is tolerant: if a page layout changes, the function returns an empty
 result and the builder falls back to the bundled catalog.
@@ -34,6 +36,12 @@ XKOM_SEARCH_URL = "https://www.x-kom.pl/szukaj?q={query}"
 XKOM_BASE_URL = "https://www.x-kom.pl"
 CENEO_SEARCH_URL = "https://www.ceneo.pl/;szukaj-{query}"
 CENEO_PRODUCT_URL = "https://www.ceneo.pl/{pid}"
+MORELE_SEARCH_URL = "https://www.morele.net/wyszukiwarka/?q={query}"
+KOMPUTRONIK_SEARCH_URL = "https://www.komputronik.pl/search/category/1?query={query}"
+KOMPUTRONIK_BASE_URL = "https://www.komputronik.pl"
+ALLEGRO_SEARCH_URL = "https://allegro.pl/listing?string={query}"
+NBP_USD_URL = "https://api.nbp.pl/api/exchangerates/rates/a/usd/?format=json"
+VAT_PL = 0.23
 
 # A regular browser user agent - several sites reject the default Python one.
 USER_AGENT = (
@@ -275,3 +283,86 @@ def xkom_search(query: str) -> PriceResult:
         link = item.get("webUrl") or ""
         result.products.append(ShopProduct(name=name, price=price, url=XKOM_BASE_URL + link if link.startswith("/") else link, shop="x-kom"))
     return result
+
+
+def morele_search(query: str) -> PriceResult:
+    """Search morele.net - product cards carry the full name and the current gross price."""
+    url = MORELE_SEARCH_URL.format(query=quote_plus(query))
+    page = fetch(url)
+    result = PriceResult(shop="Morele", query=query, search_url=url)
+    cards = page.split('class="product-card__name-heading"')[1:]
+    for card in cards:
+        link = re.search(r'<a href="([^"]+)"[^>]*>\s*([^<]+?)\s*</a>', card)
+        price = re.search(r'product-card__price-current"[^>]*>\s*([\d\s\u00a0]+,\d{2})', card)
+        if not link or not price:
+            continue
+        value = float(re.sub(r"[\s\u00a0]", "", price.group(1)).replace(",", "."))
+        result.products.append(ShopProduct(name=html.unescape(link.group(2)).strip(), price=value, url=link.group(1), shop="Morele"))
+    return result
+
+
+_KOMPUTRONIK_CATEGORIES = {
+    "karta-graficzna": "Karta graficzna",
+    "procesor": "Procesor",
+    "pamiec-ram": "Pamięć RAM",
+    "plyta-glowna": "Płyta główna",
+    "dysk-ssd": "Dysk SSD",
+    "monitor": "Monitor",
+}
+_NUXT_WRAPPERS = {"Reactive", "ShallowReactive", "Ref", "ShallowRef", "EmptyRef", "EmptyShallowRef"}
+
+
+def _nuxt_resolve(data: list, index: int, depth: int = 0):
+    """Expand one value of a Nuxt 3 `__NUXT_DATA__` payload (values reference other indices)."""
+    value = data[index]
+    if depth > 6:
+        return value
+    if isinstance(value, dict):
+        return {k: _nuxt_resolve(data, v, depth + 1) if isinstance(v, int) else v for k, v in value.items()}
+    if isinstance(value, list):
+        if len(value) == 2 and value[0] in _NUXT_WRAPPERS and isinstance(value[1], int):
+            return _nuxt_resolve(data, value[1], depth)
+        return [_nuxt_resolve(data, v, depth + 1) if isinstance(v, int) else v for v in value]
+    return value
+
+
+def komputronik_search(query: str) -> PriceResult:
+    """Search komputronik.pl - products are read from the page's Nuxt application state."""
+    url = KOMPUTRONIK_SEARCH_URL.format(query=quote_plus(query))
+    page = fetch(url)
+    result = PriceResult(shop="Komputronik", query=query, search_url=url)
+    payload = re.search(r'<script[^>]*id="__NUXT_DATA__"[^>]*>(.*?)</script>', page, re.S)
+    if not payload:
+        return result
+    try:
+        data = json.loads(payload.group(1))
+    except ValueError:
+        return result
+    for index, value in enumerate(data):
+        if not (isinstance(value, dict) and {"name", "price", "uri", "isBuyable"} <= value.keys()):
+            continue
+        item = _nuxt_resolve(data, index)
+        if not item.get("isBuyable"):
+            continue
+        try:
+            price = float(item["price"]["final"]["gross"]["raw"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        link = (item.get("uri") or {}).get("url", "") if isinstance(item.get("uri"), dict) else ""
+        slug = link.split("/")[-1] if link else ""
+        category = next((label for prefix, label in _KOMPUTRONIK_CATEGORIES.items() if slug.startswith(prefix)), "")
+        result.products.append(
+            ShopProduct(name=f"{category} {item['name']}".strip(), price=price, url=KOMPUTRONIK_BASE_URL + link, shop="Komputronik")
+        )
+    return result
+
+
+def nbp_usd_rate() -> tuple[float, str] | None:
+    """Current average USD/PLN rate (table A) from the National Bank of Poland."""
+    try:
+        data = json.loads(fetch(NBP_USD_URL, timeout=10))
+        rate = data["rates"][0]
+        return float(rate["mid"]), str(rate["effectiveDate"])
+    except Exception as error:  # noqa: BLE001
+        log.warning("NBP rate unavailable: %s", error)
+        return None
