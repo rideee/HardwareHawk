@@ -114,8 +114,8 @@ def fetch_online(current_version: int, timeout: float = 8.0) -> tuple[HardwareDa
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:
             data = json.loads(response.read().decode("utf-8"))
-    except Exception:  # noqa: BLE001 - network errors are expected and reported to the UI
-        log.warning("Online database update failed", exc_info=True)
+    except Exception as error:  # noqa: BLE001 - network errors are expected and reported to the UI
+        log.warning("Online database update failed: %s", error)
         return None, "error"
     if not HardwareDatabase._valid(data):
         return None, "error"
