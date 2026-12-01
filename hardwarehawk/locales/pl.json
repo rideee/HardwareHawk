@@ -543,5 +543,11 @@
   "sg.display.target.weak": "To poniżej komfortowych 60 FPS - aby cieszyć się tą rozdzielczością, potrzebna będzie karta graficzna proponowana poniżej albo upscaling (DLSS / FSR).",
   "sg.display.target.ok": "Komputer sobie poradzi, ale klatek będzie mniej niż teraz - jeśli chcesz więcej FPS, sprawdź propozycję karty graficznej.",
   "sg.display.target.easier": "Ta rozdzielczość jest lżejsza od obecnej, więc liczba klatek wzrośnie.",
-  "target.fps_caption": "w nowej rozdzielczości"
+  "target.fps_caption": "w nowej rozdzielczości",
+  "sg.ram.outdated.title": "Pamięć {type} - wymień ją razem z platformą",
+  "sg.ram.outdated.body": "{type} ({gb} GB) należy do starszej platformy. Dokupowanie jej nie ma sensu - nowe procesory używają DDR5, więc pamięć i tak zostanie wymieniona przy przejściu na nową platformę (propozycja platformy już ją uwzględnia).",
+  "sg.combo.title": "Wymień kartę graficzną i platformę razem",
+  "sg.combo.body": "W {res} procesor i karta graficzna ograniczają wydajność niemal po równo, więc wymiana tylko jednego daje niewiele: sam {gpu} {gpu_gain}, sam {cpu} {cpu_gain}. Razem: ~{fps} → ~{new_fps} FPS.",
+  "bottleneck.both_short": "Ograniczają oba",
+  "bottleneck.both_text": "W {res} procesor i karta graficzna ograniczają wydajność niemal po równo i oba są za słabe na płynną rozgrywkę. Wymiana tylko jednego niewiele da - wyraźnie więcej FPS wymaga wymiany obu."
 }

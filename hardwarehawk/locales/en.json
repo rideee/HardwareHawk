@@ -543,5 +543,11 @@
   "sg.display.target.weak": "That is below a comfortable 60 FPS - the graphics card suggested below is needed to enjoy this resolution, or use upscaling (DLSS / FSR).",
   "sg.display.target.ok": "Your PC handles it, but expect lower frame rates than today - check the graphics card suggestion if you want higher FPS.",
   "sg.display.target.easier": "This resolution is lighter than your current one, so frame rates go up.",
-  "target.fps_caption": "at the new resolution"
+  "target.fps_caption": "at the new resolution",
+  "sg.ram.outdated.title": "{type} memory - replace it together with the platform",
+  "sg.ram.outdated.body": "{type} ({gb} GB) belongs to an older platform. Buying more of it is not worth it - new processors use DDR5, so the memory is replaced anyway when you move to a new platform (the platform suggestion already includes it).",
+  "sg.combo.title": "Upgrade graphics card and platform together",
+  "sg.combo.body": "At {res} the processor and the graphics card limit performance about equally, so replacing only one gives little: {gpu} alone {gpu_gain}, {cpu} alone {cpu_gain}. Together: ~{fps} → ~{new_fps} FPS.",
+  "bottleneck.both_short": "Both limit",
+  "bottleneck.both_text": "At {res} the processor and the graphics card limit performance almost equally and both are too slow for smooth play. Replacing only one helps little - noticeably more FPS needs both."
 }

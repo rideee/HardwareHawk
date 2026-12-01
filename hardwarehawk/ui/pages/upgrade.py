@@ -20,7 +20,7 @@ from .. import icons, theme
 from ..widgets import Card, Chip, PerfBar, label
 from .product_dialog import ProductDialog
 
-CATEGORY_ICONS = {"gpu": "gpu", "cpu": "cpu", "ram": "ram", "storage": "disk", "display": "monitor", "tip": "bolt"}
+CATEGORY_ICONS = {"gpu": "gpu", "cpu": "cpu", "ram": "ram", "storage": "disk", "display": "monitor", "tip": "bolt", "combo": "upgrade"}
 IMPACT_COLORS = {"big": theme.ACCENT, "medium": theme.ACCENT_2, "small": theme.INFO, "monitor": theme.WARN}
 KIND_COLORS = {"fix": theme.WARN, "tip": theme.INFO, "ok": theme.ACCENT_DIM}
 

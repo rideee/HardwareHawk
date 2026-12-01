@@ -88,7 +88,7 @@ class OverviewPage(QScrollArea):
         gauge_box = QVBoxLayout()
         gauge_box.setAlignment(Qt.AlignmentFlag.AlignCenter)
         gauge_box.addWidget(RingGauge(a.score, tr("overview.score"), fmt.resolution(a.width, a.height)), 0, Qt.AlignmentFlag.AlignCenter)
-        verdict = {"gpu": tr("bottleneck.gpu_short"), "cpu": tr("bottleneck.cpu_short"), "balanced": tr("bottleneck.balanced_short")}[a.bottleneck]
+        verdict = tr(f"bottleneck.{a.bottleneck}_short")
         chip = Chip(verdict, theme.WARN if a.bottleneck != "balanced" else theme.ACCENT)
         gauge_box.addWidget(chip, 0, Qt.AlignmentFlag.AlignCenter)
         row.addLayout(gauge_box)

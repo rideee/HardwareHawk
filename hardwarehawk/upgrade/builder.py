@@ -58,6 +58,10 @@ def infer_socket(name: str, architecture: str = "") -> str:
         return "LGA1200"
     if re.search(r"i[3579][- ][6-9]\d{3}", text):
         return "LGA1151"
+    if re.search(r"i[3579][- ][45]\d{3}", text):
+        return "LGA1150"
+    if re.search(r"i[3579][- ][23]\d{3}", text):
+        return "LGA1155"
     match = re.search(r"ryzen [3579] (\d)\d{3}", text)
     if match:
         return "AM5" if match.group(1) in "789" else "AM4"
@@ -65,7 +69,7 @@ def infer_socket(name: str, architecture: str = "") -> str:
 
 
 def memory_for_socket(socket: str) -> str:
-    return {"AM5": "DDR5", "LGA1851": "DDR5", "LGA1700": "DDR4/DDR5"}.get(socket, "DDR4")
+    return {"AM5": "DDR5", "LGA1851": "DDR5", "LGA1700": "DDR4/DDR5", "LGA1150": "DDR3", "LGA1155": "DDR3"}.get(socket, "DDR4")
 
 
 def _median_ratio(pairs: list[tuple[float, float]], default: float) -> float:

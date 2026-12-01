@@ -50,8 +50,13 @@ def aspect_group(width: int, height: int) -> str:
 
 
 def classify(gpu_cap: float, cpu_cap: float) -> str:
+    """gpu / cpu = that part limits; balanced = matched and fast; both = matched but both too slow."""
     ratio = gpu_cap / cpu_cap
-    return "gpu" if ratio < 0.85 else "cpu" if ratio > 1.18 else "balanced"
+    if ratio < 0.85:
+        return "gpu"
+    if ratio > 1.18:
+        return "cpu"
+    return "both" if combine(gpu_cap, cpu_cap) < 60 else "balanced"
 
 
 @dataclass
@@ -216,16 +221,27 @@ def memory_factor(info: SystemInfo) -> float:
 
 def _socket_family(text: str) -> str:
     upper = text.upper()
-    for family in ("AM5", "AM4", "1851", "1700", "1200", "1151", "1150"):
+    for family in ("AM5", "AM4", "1851", "1700", "1200", "1151", "1150", "1155", "1156", "2011", "AM3"):
         if family in upper:
             return family if family.startswith("AM") else f"LGA{family}"
     return ""
 
 
+def thread_penalty(threads: int) -> float:
+    """Modern games use 6-8+ threads; quad cores without SMT lose a lot that single-thread scores miss."""
+    if threads <= 4:
+        return 0.6
+    if threads <= 6:
+        return 0.8
+    if threads <= 8:
+        return 0.9
+    return 1.0
+
+
 def _estimate_cpu_index(info: SystemInfo) -> float:
     """Rough fallback for CPUs missing from every source."""
     threads, clock = info.cpu.threads or 4, info.cpu.base_clock_mhz or 3000
-    return max(15.0, min(65.0, 16 + threads * 1.5 + (clock - 2500) / 130))
+    return max(12.0, min(65.0, 16 + threads * 1.5 + (clock - 2500) / 130))
 
 
 def _estimate_gpu_index(info: SystemInfo) -> float:
@@ -257,6 +273,9 @@ class UpgradeAdvisor:
         self.cpu_entry = db.match_cpu(info.cpu.name)
         self.gpu_index = float(self.gpu_entry["index"]) if self.gpu_entry else _estimate_gpu_index(info)
         self.cpu_index = float(self.cpu_entry["index"]) if self.cpu_entry else _estimate_cpu_index(info)
+        if not self.cpu_entry or self.cpu_entry.get("perf_source") == "passmark":
+            # Converted / estimated scores do not reflect core count - measured gaming scores already do.
+            self.cpu_index *= thread_penalty(info.cpu.threads or 4)
         if "laptop" in gpu.name.lower() and self.gpu_entry:
             self.gpu_index *= 0.75  # mobile GPUs run at much lower power limits
         self.mem_factor = memory_factor(info)
@@ -284,7 +303,7 @@ class UpgradeAdvisor:
         """Mark the best value option (with a meaningful gain) and keep a short list."""
         if not options:
             return []
-        worthy = [o for o in options if o.gain >= min_gain] or [max(options, key=lambda o: o.gain)]
+        worthy = [o for o in options if o.gain >= min_gain] or options
         best = max(worthy, key=lambda o: o.value)
         best.recommended = True
         chosen = {id(best): best}
@@ -305,6 +324,9 @@ class UpgradeAdvisor:
         suggestions: list[Suggestion] = []
         for builder in (self._gpu, self._cpu, self._ram, self._storage, self._display, self._driver):
             suggestions.extend(builder(bottleneck))
+        combo = self._combo(suggestions)
+        if combo:
+            suggestions.append(combo)
         suggestions.sort(key=lambda s: (KIND_ORDER.get(s.kind, 9), IMPACT_ORDER.get(s.impact, 9), -(s.gain or 0)))
 
         return Analysis(
@@ -339,6 +361,28 @@ class UpgradeAdvisor:
             monitor_height=self.monitor_height,
             monitor_fps=self._monitor_fps(),
             suggestions=suggestions,
+        )
+
+    def _combo(self, suggestions: list[Suggestion]) -> Suggestion | None:
+        """When CPU and GPU limit about equally, upgrading only one helps little - show both together."""
+        gpu = next((s for s in suggestions if s.key == "gpu_upgrade" and s.recommended), None)
+        cpus = [s for s in suggestions if s.key in ("cpu_platform", "cpu_dropin") and s.recommended]
+        if not gpu or not cpus:
+            return None
+        cpu = max(cpus, key=lambda s: s.gain or 0)
+        g, c = gpu.recommended, cpu.recommended
+        memory = 1.0 if c.kind == "cpu_platform" else self.mem_factor
+        gain, fps = self._gain_with(gpu_index=float(g.entry["index"]), cpu_index=float(c.entry["index"]), mem=memory)
+        best_single = max(g.gain, c.gain)
+        if gain < 0.25 or gain < best_single * 1.4:
+            return None
+        return Suggestion(
+            "combo", "combo", "upgrade", tr("sg.combo.title"),
+            tr("sg.combo.body", gpu=g.name, cpu=c.name, gpu_gain=fmt.percent(g.gain), cpu_gain=fmt.percent(c.gain),
+               fps=round(self.fps), new_fps=round(fps), res=self._res()),
+            impact=impact_for(gain), current=f"{(self.gpu_entry or {}).get('name', self.info.primary_gpu.name)} + {(self.cpu_entry or {}).get('name', self.info.cpu.name)}",
+            proposed=f"{g.name} + {c.name}", gain=gain, gain_text=tr("sg.gain_fps", gain=fmt.percent(gain)),
+            cost_min=g.price + c.price,
         )
 
     def _monitor_fps(self) -> float:
@@ -500,6 +544,15 @@ class UpgradeAdvisor:
                     search_query=ram.modules[0].part_number if ram.modules and ram.modules[0].part_number else kit.get("label", ""),
                 )
             )
+        outdated = bool(ram.memory_type) and ram.memory_type not in ("DDR4", "DDR5", "LPDDR4", "LPDDR5")
+        if outdated:
+            results.append(
+                Suggestion(
+                    "ram_outdated", "ram", "tip", tr("sg.ram.outdated.title", type=ram.memory_type),
+                    tr("sg.ram.outdated.body", type=ram.memory_type, gb=round(gb)), current=current,
+                )
+            )
+            return results
         if gb < 15:
             gain, _ = self._gain_with(mem=1.0 if ram.channel_mode != "single" else 0.85)
             results.append(
