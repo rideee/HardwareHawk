@@ -307,5 +307,6 @@
   "report.sources_web": "Benchmarks and prices downloaded {date}:",
   "report.why": "Why {name}:",
   "settings.src_blocked": "blocked by the site's anti-bot check - skipped this time",
-  "detail.price_usd": "US price (Tom's Hardware)"
+  "detail.price_usd": "US price (Tom's Hardware)",
+  "report.upgrade_hint": "Parts worth buying, sorted by how much faster your games will run, with the reasons for each recommended model."
 }

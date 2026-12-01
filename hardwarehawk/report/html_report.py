@@ -282,7 +282,8 @@ def build_html(info: SystemInfo, analysis: Analysis, hide_pc_name: bool = False)
     for kind in ("fix", "upgrade", "tip"):
         items = a.of_kind(kind)
         if items:
-            suggestions += f"<h2>{_e(tr(f'section.{kind}'))}</h2><div class='hint'>{_e(tr(f'section.{kind}_hint'))}</div>"
+            hint = tr("report.upgrade_hint") if kind == "upgrade" else tr(f"section.{kind}_hint")
+            suggestions += f"<h2>{_e(tr(f'section.{kind}'))}</h2><div class='hint'>{_e(hint)}</div>"
             suggestions += "".join(suggestion_html(sg) for sg in items)
     fine = a.of_kind("ok")
     if fine:

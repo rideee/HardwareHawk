@@ -307,5 +307,6 @@
   "report.sources_web": "Benchmarki i ceny pobrane {date}:",
   "report.why": "Dlaczego {name}:",
   "settings.src_blocked": "zablokowane przez zabezpieczenie antybotowe strony - tym razem pominięte",
-  "detail.price_usd": "cena w USA (Tom's Hardware)"
+  "detail.price_usd": "cena w USA (Tom's Hardware)",
+  "report.upgrade_hint": "Części warte kupienia, posortowane według tego, o ile szybciej będą działać gry, wraz z uzasadnieniem dla polecanego modelu."
 }
