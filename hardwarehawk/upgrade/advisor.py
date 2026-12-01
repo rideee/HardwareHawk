@@ -2,15 +2,18 @@
 
 The model is intentionally simple and transparent:
 
-* A GPU can render `GPU_K * index / pixel_factor` frames per second
-  (index is relative to an RTX 4090 at 1440p).
-* A CPU can prepare `CPU_K * index` frames per second
-  (index is relative to a Ryzen 7 9800X3D), reduced by memory limitations.
+* A GPU renders `gpu_k * index / pixel_factor` frames per second
+  (index = % of the fastest card at 1440p; `gpu_k` and the resolution exponent are
+  fitted to Tom's Hardware measurements when the database is built).
+* A CPU prepares `cpu_k * index` frames per second, reduced by memory limitations.
 * The achievable frame rate is a soft minimum of both limits.
 
-The constants are calibrated against public benchmark averages for demanding
-AAA games at high settings, so absolute FPS values are estimates - the relative
-gains between components are what matters for upgrade decisions.
+Suggestions come in four kinds:
+
+* ``upgrade`` - buying hardware; rated by ``impact`` (big / medium / small) from the expected gain,
+* ``fix``     - something in this PC is configured wrongly and costs performance; fixing it is free,
+* ``tip``     - optional advice that depends on personal preference (e.g. upscaling),
+* ``ok``      - the component does not need attention.
 """
 
 from __future__ import annotations
@@ -24,8 +27,6 @@ from ..hardware.models import SystemInfo
 from ..i18n import tr
 from .database import HardwareDatabase
 
-GPU_K = 180.0  # FPS of an index-100 GPU at 2560x1440 in demanding titles
-CPU_K = 2.2  # FPS per CPU index point
 SOFT_MIN_POWER = 4.0
 REFERENCE_PIXELS = 2560 * 1440
 SCORE_TARGET_FPS = 120.0
@@ -37,7 +38,14 @@ RESOLUTIONS = [
     ("4K", 3840, 2160),
 ]
 
-PRIORITY_ORDER = {"high": 0, "free": 1, "medium": 2, "low": 3, "ok": 4}
+KIND_ORDER = {"fix": 0, "upgrade": 1, "tip": 2, "ok": 3}
+IMPACT_ORDER = {"big": 0, "medium": 1, "small": 2, "": 3}
+
+
+def impact_for(gain: float | None) -> str:
+    if gain is None:
+        return "medium"
+    return "big" if gain >= 0.35 else "medium" if gain >= 0.15 else "small"
 
 
 @dataclass
@@ -48,13 +56,16 @@ class UpgradeOption:
     fps: float
     note: str = ""
     recommended: bool = False
+    kind: str = ""  # gpu | cpu_dropin | cpu_platform
+    entry: dict = field(default_factory=dict)
+    parts: list[tuple[str, float]] = field(default_factory=list)  # cost breakdown for platform changes
 
     @property
     def value(self) -> float:
         """FPS gain per currency unit with a mild penalty for expensive parts.
 
-        The exponent > 1 reflects diminishing returns of halo products, so a
-        flagship is only "best value" when its gain is far ahead of cheaper cards.
+        The exponent > 1 reflects diminishing returns of halo products, so a flagship is
+        only "best value" when its gain is far ahead of cheaper options.
         """
         return self.gain / self.price ** 1.25 if self.price else 0.0
 
@@ -63,9 +74,10 @@ class UpgradeOption:
 class Suggestion:
     key: str
     category: str  # gpu | cpu | ram | storage | display | tip
-    priority: str  # high | free | medium | low | ok
+    kind: str  # upgrade | fix | tip | ok
     title: str
     body: str
+    impact: str = ""  # big | medium | small (upgrades only)
     current: str = ""
     proposed: str = ""
     gain: float | None = None
@@ -74,7 +86,12 @@ class Suggestion:
     cost_max: float | None = None
     search_query: str = ""
     benchmark_query: str = ""
+    how_to: str = ""
     options: list[UpgradeOption] = field(default_factory=list)
+
+    @property
+    def recommended(self) -> UpgradeOption | None:
+        return next((o for o in self.options if o.recommended), None)
 
 
 @dataclass
@@ -96,24 +113,36 @@ class Analysis:
     bottleneck: str  # gpu | cpu | balanced
     score: int
     currency: str
-    db_version: int
-    db_updated: str
+    db_origin: str
+    db_built: str
+    db_sources: list[dict]
+    gpu_entry: dict | None = None
+    cpu_entry: dict | None = None
+    gpu_vram_gb: float = 0.0
+    model: dict = field(default_factory=dict)
     suggestions: list[Suggestion] = field(default_factory=list)
+
+    def of_kind(self, kind: str) -> list[Suggestion]:
+        return [s for s in self.suggestions if s.kind == kind]
 
 
 # ---------------------------------------------------------------------------
 # Performance model
 # ---------------------------------------------------------------------------
-def pixel_factor(width: int, height: int) -> float:
-    return max(0.2, (width * height / REFERENCE_PIXELS) ** 0.85)
+class PerformanceModel:
+    def __init__(self, constants: dict) -> None:
+        self.gpu_k = float(constants.get("gpu_k", 1.67))
+        self.cpu_k = float(constants.get("cpu_k", 2.3))
+        self.pixel_exp = float(constants.get("pixel_exp", 0.8))
 
+    def pixel_factor(self, width: int, height: int) -> float:
+        return max(0.2, (width * height / REFERENCE_PIXELS) ** self.pixel_exp)
 
-def gpu_fps_cap(index: float, width: int, height: int) -> float:
-    return GPU_K * index / 100.0 / pixel_factor(width, height)
+    def gpu_cap(self, index: float, width: int, height: int) -> float:
+        return self.gpu_k * index / self.pixel_factor(width, height)
 
-
-def cpu_fps_cap(index: float, memory_factor: float = 1.0) -> float:
-    return CPU_K * index * memory_factor
+    def cpu_cap(self, index: float, memory_factor: float = 1.0) -> float:
+        return self.cpu_k * index * memory_factor
 
 
 def combine(gpu_cap: float, cpu_cap: float) -> float:
@@ -143,16 +172,16 @@ def _socket_family(text: str) -> str:
 
 
 def _estimate_cpu_index(info: SystemInfo) -> float:
-    """Rough fallback for CPUs missing from the database."""
+    """Rough fallback for CPUs missing from every source."""
     threads, clock = info.cpu.threads or 4, info.cpu.base_clock_mhz or 3000
-    return max(15.0, min(70.0, 18 + threads * 1.6 + (clock - 2500) / 120))
+    return max(15.0, min(65.0, 16 + threads * 1.5 + (clock - 2500) / 130))
 
 
 def _estimate_gpu_index(info: SystemInfo) -> float:
     gpu = info.primary_gpu
     if gpu.integrated:
         return 3.0
-    return max(4.0, min(40.0, fmt.gib(gpu.vram_bytes) * 2.5))
+    return max(4.0, min(35.0, fmt.gib(gpu.vram_bytes) * 2.2))
 
 
 # ---------------------------------------------------------------------------
@@ -163,12 +192,14 @@ class UpgradeAdvisor:
         self.info = info
         self.db = db
         self.currency = currency
+        self.model = PerformanceModel(db.model)
         self.display = info.primary_display
         self.width = self.display.width or 1920
         self.height = self.display.height or 1080
 
         gpu = info.primary_gpu
-        self.gpu_entry = db.match_gpu(gpu.name)
+        self.gpu_vram = fmt.gib(gpu.vram_bytes)
+        self.gpu_entry = db.match_gpu(gpu.name, round(self.gpu_vram) or None)
         self.cpu_entry = db.match_cpu(info.cpu.name)
         self.gpu_index = float(self.gpu_entry["index"]) if self.gpu_entry else _estimate_gpu_index(info)
         self.cpu_index = float(self.cpu_entry["index"]) if self.cpu_entry else _estimate_cpu_index(info)
@@ -177,17 +208,17 @@ class UpgradeAdvisor:
         self.mem_factor = memory_factor(info)
         self.socket = (self.cpu_entry or {}).get("socket") or _socket_family(info.cpu.socket)
 
-        self.gpu_cap = gpu_fps_cap(self.gpu_index, self.width, self.height)
-        self.cpu_cap = cpu_fps_cap(self.cpu_index, self.mem_factor)
+        self.gpu_cap = self.model.gpu_cap(self.gpu_index, self.width, self.height)
+        self.cpu_cap = self.model.cpu_cap(self.cpu_index, self.mem_factor)
         self.fps = combine(self.gpu_cap, self.cpu_cap)
 
     # -- helpers ------------------------------------------------------------
-    def price(self, entry: dict) -> float:
-        return float(entry.get("price_pln" if self.currency == "PLN" else "price_usd") or 0)
+    def price(self, entry: dict, pln_key: str = "price_pln", usd_key: str = "price_usd") -> float:
+        return float(entry.get(pln_key if self.currency == "PLN" else usd_key) or 0)
 
     def _gain_with(self, gpu_index: float | None = None, cpu_index: float | None = None, mem: float | None = None) -> tuple[float, float]:
-        g = gpu_fps_cap(gpu_index if gpu_index is not None else self.gpu_index, self.width, self.height)
-        c = cpu_fps_cap(cpu_index if cpu_index is not None else self.cpu_index, mem if mem is not None else self.mem_factor)
+        g = self.model.gpu_cap(gpu_index if gpu_index is not None else self.gpu_index, self.width, self.height)
+        c = self.model.cpu_cap(cpu_index if cpu_index is not None else self.cpu_index, mem if mem is not None else self.mem_factor)
         fps = combine(g, c)
         return fps / self.fps - 1.0, fps
 
@@ -202,9 +233,8 @@ class UpgradeAdvisor:
         worthy = [o for o in options if o.gain >= min_gain] or [max(options, key=lambda o: o.gain)]
         best = max(worthy, key=lambda o: o.value)
         best.recommended = True
-        by_value = sorted(options, key=lambda o: o.value, reverse=True)
         chosen = {id(best): best}
-        for option in by_value:
+        for option in sorted(options, key=lambda o: o.value, reverse=True):
             if len(chosen) >= 4:
                 break
             chosen.setdefault(id(option), option)
@@ -216,9 +246,7 @@ class UpgradeAdvisor:
     def analyse(self) -> Analysis:
         ratio = self.gpu_cap / self.cpu_cap
         bottleneck = "gpu" if ratio < 0.85 else "cpu" if ratio > 1.18 else "balanced"
-        by_res = []
-        for label, w, h in RESOLUTIONS:
-            by_res.append((label, w, h, combine(gpu_fps_cap(self.gpu_index, w, h), self.cpu_cap)))
+        by_res = [(label, w, h, combine(self.model.gpu_cap(self.gpu_index, w, h), self.cpu_cap)) for label, w, h in RESOLUTIONS]
         if not any(w == self.width and h == self.height for _, w, h in RESOLUTIONS):
             by_res.append((tr("perf.native"), self.width, self.height, self.fps))
             by_res.sort(key=lambda r: r[1] * r[2])
@@ -226,7 +254,7 @@ class UpgradeAdvisor:
         suggestions: list[Suggestion] = []
         for builder in (self._gpu, self._cpu, self._ram, self._storage, self._display, self._driver):
             suggestions.extend(builder(bottleneck))
-        suggestions.sort(key=lambda s: (PRIORITY_ORDER.get(s.priority, 9), -(s.gain or 0)))
+        suggestions.sort(key=lambda s: (KIND_ORDER.get(s.kind, 9), IMPACT_ORDER.get(s.impact, 9), -(s.gain or 0)))
 
         return Analysis(
             width=self.width,
@@ -246,8 +274,13 @@ class UpgradeAdvisor:
             bottleneck=bottleneck,
             score=int(min(100, round(self.fps / SCORE_TARGET_FPS * 100))),
             currency=self.currency,
-            db_version=self.db.version,
-            db_updated=self.db.updated,
+            db_origin=self.db.origin,
+            db_built=self.db.built_at,
+            db_sources=self.db.sources,
+            gpu_entry=self.gpu_entry,
+            cpu_entry=self.cpu_entry,
+            gpu_vram_gb=self.gpu_vram,
+            model={"gpu_k": self.model.gpu_k, "cpu_k": self.model.cpu_k, "pixel_exp": self.model.pixel_exp},
             suggestions=suggestions,
         )
 
@@ -261,28 +294,24 @@ class UpgradeAdvisor:
                 continue
             gain, fps = self._gain_with(gpu_index=float(entry["index"]))
             if gain >= 0.10:
-                options.append(
-                    UpgradeOption(entry["name"], gain, price, fps, tr("sg.gpu.option_note", vram=entry.get("vram_gb", "?"), psu=entry.get("psu_w", "?")))
-                )
+                note = tr("sg.gpu.option_note", vram=entry.get("vram_gb") or "?", psu=entry.get("psu_w") or "?")
+                options.append(UpgradeOption(entry["name"], gain, price, fps, note, kind="gpu", entry=entry))
         chosen = self._pick(options, min_gain=0.25)
         if not chosen:
             return [Suggestion("gpu_ok", "gpu", "ok", tr("sg.gpu.ok.title"), tr("sg.gpu.ok.body", gpu=current_name), current=current_name)]
 
         best = next(o for o in chosen if o.recommended)
-        entry = next(e for e in self.db.gpus if e["name"] == best.name)
-        priority = "high" if best.gain >= 0.4 and bottleneck != "cpu" else "medium" if best.gain >= 0.2 else "low"
-        body = tr("sg.gpu.body", res=self._res(), fps=round(self.fps), new_fps=round(best.fps), gpu=best.name, psu=entry.get("psu_w", 650))
+        body = tr("sg.gpu.body", res=self._res(), fps=round(self.fps), new_fps=round(best.fps), gpu=best.name)
         if bottleneck == "cpu":
             body += " " + tr("sg.gpu.cpu_limited")
-        vram_gb = fmt.gib(self.info.primary_gpu.vram_bytes)
-        if 0 < vram_gb < 7.5 and self.width * self.height >= 2560 * 1440:
-            body += " " + tr("sg.gpu.vram_low", vram=round(vram_gb))
+        if 0 < self.gpu_vram < 7.5 and self.width * self.height >= 2560 * 1440:
+            body += " " + tr("sg.gpu.vram_low", vram=round(self.gpu_vram))
         return [
             Suggestion(
-                "gpu_upgrade", "gpu", priority, tr("sg.gpu.title"), body,
+                "gpu_upgrade", "gpu", "upgrade", tr("sg.gpu.title"), body, impact=impact_for(best.gain),
                 current=current_name, proposed=best.name, gain=best.gain,
                 gain_text=tr("sg.gain_fps", gain=fmt.percent(best.gain)),
-                cost_min=min(o.price for o in chosen), cost_max=max(o.price for o in chosen),
+                cost_min=best.price, cost_max=None,
                 search_query=best.name, benchmark_query=f"{current_name} vs {best.name}", options=chosen,
             )
         ]
@@ -299,18 +328,18 @@ class UpgradeAdvisor:
             if entry.get("available") and price > 0 and entry.get("socket") == self.socket and entry["index"] >= self.cpu_index * 1.08:
                 gain, fps = self._gain_with(cpu_index=float(entry["index"]))
                 if gain >= 0.05:
-                    same_socket.append(UpgradeOption(entry["name"], gain, price, fps, tr("sg.cpu.dropin_note", socket=self.socket)))
+                    same_socket.append(
+                        UpgradeOption(entry["name"], gain, price, fps, tr("sg.cpu.dropin_note", socket=self.socket), kind="cpu_dropin", entry=entry)
+                    )
         chosen = self._pick(same_socket, min_gain=0.10)
         if chosen:
             best = next(o for o in chosen if o.recommended)
-            priority = "high" if best.gain >= 0.25 else "medium" if best.gain >= 0.10 else "low"
             results.append(
                 Suggestion(
-                    "cpu_dropin", "cpu", priority, tr("sg.cpu.dropin.title"),
+                    "cpu_dropin", "cpu", "upgrade", tr("sg.cpu.dropin.title"),
                     tr("sg.cpu.dropin.body", socket=self.socket, cpu=best.name, fps=round(self.fps), new_fps=round(best.fps)),
-                    current=current_name, proposed=best.name, gain=best.gain,
-                    gain_text=tr("sg.gain_fps", gain=fmt.percent(best.gain)),
-                    cost_min=min(o.price for o in chosen), cost_max=max(o.price for o in chosen),
+                    impact=impact_for(best.gain), current=current_name, proposed=best.name, gain=best.gain,
+                    gain_text=tr("sg.gain_fps", gain=fmt.percent(best.gain)), cost_min=best.price,
                     search_query=best.name, benchmark_query=f"{current_name} vs {best.name} gaming", options=chosen,
                 )
             )
@@ -325,28 +354,27 @@ class UpgradeAdvisor:
                 continue
             if entry["index"] < self.cpu_index * 1.12:
                 continue
-            board = float(platform.get("board_pln" if self.currency == "PLN" else "board_usd", 0))
-            needs_ram = platform.get("memory", "DDR5") not in current_mem
-            kit = self.db.memory_kits.get(platform.get("memory", "DDR5"), {})
+            board = self.price(platform, "board_pln", "board_usd")
+            memory_type = platform.get("memory", "DDR5")
+            needs_ram = memory_type not in current_mem
+            kit = self.db.memory_kits.get(memory_type, {})
             ram_cost = self.price(kit) if needs_ram else 0.0
             gain, fps = self._gain_with(cpu_index=float(entry["index"]), mem=1.0)
             if gain >= 0.08:
-                note = tr("sg.cpu.platform_note", platform=platform.get("label", entry["socket"]))
+                parts = [(entry["name"], price), (tr("sg.cpu.part_board", platform=platform.get("label", entry["socket"])), board)]
                 if needs_ram:
-                    note += " + " + kit.get("label", "DDR5")
-                platform_opts.append(UpgradeOption(entry["name"], gain, price + board + ram_cost, fps, note))
+                    parts.append((kit.get("label", memory_type), ram_cost))
+                note = " + ".join(label for label, _ in parts[1:])
+                platform_opts.append(UpgradeOption(entry["name"], gain, price + board + ram_cost, fps, note, kind="cpu_platform", entry=entry, parts=parts))
         chosen = self._pick(platform_opts, min_gain=0.15)
         if chosen:
             best = next(o for o in chosen if o.recommended)
-            better_dropin = results and results[0].gain is not None and results[0].gain >= best.gain * 0.85
-            priority = "low" if better_dropin else "high" if best.gain >= 0.35 else "medium" if best.gain >= 0.15 else "low"
             results.append(
                 Suggestion(
-                    "cpu_platform", "cpu", priority, tr("sg.cpu.platform.title"),
+                    "cpu_platform", "cpu", "upgrade", tr("sg.cpu.platform.title"),
                     tr("sg.cpu.platform.body", cpu=best.name, fps=round(self.fps), new_fps=round(best.fps)),
-                    current=f"{current_name} ({self.socket or '?'})", proposed=best.name, gain=best.gain,
-                    gain_text=tr("sg.gain_fps", gain=fmt.percent(best.gain)),
-                    cost_min=min(o.price for o in chosen), cost_max=max(o.price for o in chosen),
+                    impact=impact_for(best.gain), current=f"{current_name} ({self.socket or '?'})", proposed=best.name, gain=best.gain,
+                    gain_text=tr("sg.gain_fps", gain=fmt.percent(best.gain)), cost_min=best.price,
                     search_query=best.name, benchmark_query=f"{current_name} vs {best.name} gaming", options=chosen,
                 )
             )
@@ -371,10 +399,10 @@ class UpgradeAdvisor:
             gain, _ = self._gain_with(cpu_index=self.cpu_index * boost)
             results.append(
                 Suggestion(
-                    "ram_xmp", "ram", "free", tr("sg.ram.xmp.title"),
+                    "ram_xmp", "ram", "fix", tr("sg.ram.xmp.title"),
                     tr("sg.ram.xmp.body", rated=ram.rated_mhz, configured=ram.configured_mhz),
                     current=f"{ram.configured_mhz} MT/s", proposed=f"{ram.rated_mhz} MT/s", gain=max(gain, 0.02),
-                    gain_text=tr("sg.gain_upto", gain=fmt.percent(max(gain, 0.02))),
+                    gain_text=tr("sg.gain_upto", gain=fmt.percent(max(gain, 0.02))), how_to=tr("sg.ram.xmp.how"),
                     benchmark_query="how to enable XMP EXPO BIOS",
                 )
             )
@@ -382,18 +410,18 @@ class UpgradeAdvisor:
             gain, _ = self._gain_with(mem=self.mem_factor / 0.85)
             results.append(
                 Suggestion(
-                    "ram_dual", "ram", "high", tr("sg.ram.dual.title"), tr("sg.ram.dual.body"),
+                    "ram_dual", "ram", "upgrade", tr("sg.ram.dual.title"), tr("sg.ram.dual.body"), impact=impact_for(gain),
                     current=tr("sg.ram.single_channel"), proposed=tr("sg.ram.dual_channel"), gain=gain,
                     gain_text=tr("sg.gain_fps", gain=fmt.percent(gain)),
                     cost_min=kit_price / 2 if kit_price else None,
-                    search_query=f"{ram.modules[0].part_number}" if ram.modules and ram.modules[0].part_number else kit.get("label", ""),
+                    search_query=ram.modules[0].part_number if ram.modules and ram.modules[0].part_number else kit.get("label", ""),
                 )
             )
         if gb < 15:
             gain, _ = self._gain_with(mem=1.0 if ram.channel_mode != "single" else 0.85)
             results.append(
                 Suggestion(
-                    "ram_capacity", "ram", "high", tr("sg.ram.capacity.title"), tr("sg.ram.capacity.low", gb=round(gb)),
+                    "ram_capacity", "ram", "upgrade", tr("sg.ram.capacity.title"), tr("sg.ram.capacity.low", gb=round(gb)), impact="big",
                     current=current, proposed=kit.get("label", "32 GB"), gain=max(gain, 0.1),
                     gain_text=tr("sg.ram.gain_stutter"), cost_min=kit_price, search_query=kit.get("label", "32GB RAM"),
                 )
@@ -401,12 +429,12 @@ class UpgradeAdvisor:
         elif gb < 31:
             results.append(
                 Suggestion(
-                    "ram_capacity", "ram", "medium", tr("sg.ram.capacity.title"), tr("sg.ram.capacity.mid", gb=round(gb)),
+                    "ram_capacity", "ram", "upgrade", tr("sg.ram.capacity.title"), tr("sg.ram.capacity.mid", gb=round(gb)), impact="small",
                     current=current, proposed=kit.get("label", "32 GB"), gain=0.06,
                     gain_text=tr("sg.ram.gain_lows"), cost_min=kit_price, search_query=kit.get("label", "32GB RAM"),
                 )
             )
-        if not results:
+        if not any(s.kind in ("upgrade", "fix") for s in results):
             results.append(Suggestion("ram_ok", "ram", "ok", tr("sg.ram.ok.title"), tr("sg.ram.ok.body", ram=current), current=current))
         return results
 
@@ -422,27 +450,26 @@ class UpgradeAdvisor:
         if system.media == "HDD":
             results.append(
                 Suggestion(
-                    "storage_system_hdd", "storage", "high", tr("sg.storage.hdd.title"), tr("sg.storage.hdd.body"),
-                    current=f"{system.model} (HDD)", proposed=item.get("label", "NVMe SSD"), gain=None,
+                    "storage_system_hdd", "storage", "upgrade", tr("sg.storage.hdd.title"), tr("sg.storage.hdd.body"), impact="big",
+                    current=f"{system.model} (HDD)", proposed=item.get("label", "NVMe SSD"),
                     gain_text=tr("sg.storage.gain_load"), cost_min=price, search_query=item.get("label", "NVMe SSD"),
                 )
             )
         elif not any(d.bus == "NVMe" for d in disks):
             results.append(
                 Suggestion(
-                    "storage_nvme", "storage", "low", tr("sg.storage.nvme.title"), tr("sg.storage.nvme.body"),
+                    "storage_nvme", "storage", "upgrade", tr("sg.storage.nvme.title"), tr("sg.storage.nvme.body"), impact="small",
                     current=f"{system.model} ({system.bus or system.media})", proposed=item.get("label", "NVMe SSD"),
                     gain_text=tr("sg.storage.gain_nvme"), cost_min=price, search_query=item.get("label", "NVMe SSD"),
                 )
             )
         sys_volume = next((v for d in disks for v in d.volumes if d.is_system), None)
-        free_total = sum(v.free_bytes for d in disks for v in d.volumes if d.media != "Unknown" or d.bus != "USB")
+        free_total = sum(v.free_bytes for d in disks for v in d.volumes if d.bus != "USB")
         if (sys_volume and sys_volume.total_bytes and sys_volume.free_bytes / sys_volume.total_bytes < 0.10) or free_total < 100 * 1000 ** 3:
             results.append(
                 Suggestion(
-                    "storage_space", "storage", "medium", tr("sg.storage.space.title"),
-                    tr("sg.storage.space.body", free=fmt.size(free_total)),
-                    current=tr("sg.storage.free", free=fmt.size(free_total)), proposed=item.get("label", "2 TB NVMe"),
+                    "storage_space", "storage", "upgrade", tr("sg.storage.space.title"), tr("sg.storage.space.body", free=fmt.size(free_total)),
+                    impact="medium", current=tr("sg.storage.free", free=fmt.size(free_total)), proposed=item.get("label", "2 TB NVMe"),
                     gain_text=tr("sg.storage.gain_space"), cost_min=price, search_query=item.get("label", "2TB NVMe"),
                 )
             )
@@ -457,25 +484,27 @@ class UpgradeAdvisor:
         if d.max_refresh_hz and d.refresh_hz and d.max_refresh_hz - d.refresh_hz >= 5:
             results.append(
                 Suggestion(
-                    "display_refresh", "display", "free", tr("sg.display.refresh.title"),
+                    "display_refresh", "display", "fix", tr("sg.display.refresh.title"),
                     tr("sg.display.refresh.body", current=d.refresh_hz, max=d.max_refresh_hz),
                     current=f"{d.refresh_hz} Hz", proposed=f"{d.max_refresh_hz} Hz", gain_text=tr("sg.display.gain_smooth"),
+                    how_to=tr("sg.display.refresh.how"),
                 )
             )
         if d.max_width and d.width and d.width * d.height < d.max_width * d.max_height:
             results.append(
                 Suggestion(
-                    "display_native", "display", "low", tr("sg.display.native.title"),
+                    "display_native", "display", "fix", tr("sg.display.native.title"),
                     tr("sg.display.native.body", current=fmt.resolution(d.width, d.height), native=fmt.resolution(d.max_width, d.max_height)),
                     current=fmt.resolution(d.width, d.height), proposed=fmt.resolution(d.max_width, d.max_height),
+                    how_to=tr("sg.display.native.how"),
                 )
             )
         if d.refresh_hz and d.refresh_hz <= 75 and self.fps > d.refresh_hz * 1.4:
             item = self.db.item("monitor")
             results.append(
                 Suggestion(
-                    "display_monitor", "display", "medium", tr("sg.display.monitor.title"),
-                    tr("sg.display.monitor.body", fps=round(self.fps), hz=d.refresh_hz),
+                    "display_monitor", "display", "upgrade", tr("sg.display.monitor.title"),
+                    tr("sg.display.monitor.body", fps=round(self.fps), hz=d.refresh_hz), impact="medium",
                     current=f"{fmt.resolution(d.width, d.height)} @ {d.refresh_hz} Hz", proposed=item.get("label", "1440p 165 Hz"),
                     gain_text=tr("sg.display.gain_smooth"), cost_min=self.price(item) if item else None,
                     search_query=item.get("label", "1440p 165Hz monitor"),
@@ -487,9 +516,9 @@ class UpgradeAdvisor:
             framegen = " " + tr("sg.upscale.framegen") if re.search(r"RTX (40|50)\d0|RX (7|9)\d{3}", name) else ""
             results.append(
                 Suggestion(
-                    "tip_upscaling", "tip", "free", tr("sg.upscale.title", tech=tech),
+                    "tip_upscaling", "tip", "tip", tr("sg.upscale.title", tech=tech),
                     tr("sg.upscale.body", tech=tech, fps=round(self.fps), res=self._res()) + framegen,
-                    gain=0.4, gain_text=tr("sg.gain_upto", gain="+30–60%"), benchmark_query=f"{tech} quality vs native",
+                    gain_text=tr("sg.upscale.gain"), benchmark_query=f"{tech} quality vs native",
                 )
             )
         return results
@@ -505,7 +534,7 @@ class UpgradeAdvisor:
             return []
         return [
             Suggestion(
-                "tip_driver", "tip", "free", tr("sg.driver.title"), tr("sg.driver.body", days=age, date=gpu.driver_date),
+                "tip_driver", "tip", "tip", tr("sg.driver.title"), tr("sg.driver.body", days=age, date=gpu.driver_date),
                 current=gpu.driver_version, gain_text=tr("sg.driver.gain"), benchmark_query=f"{gpu.vendor} driver download",
             )
         ]

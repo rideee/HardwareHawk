@@ -25,31 +25,39 @@ from ..i18n import tr
 from ..report.html_report import build_html
 from ..settings import AppSettings
 from ..upgrade.advisor import analyse
-from ..upgrade.database import HardwareDatabase, fetch_online
+from ..upgrade.builder import build_database
+from ..upgrade.database import HardwareDatabase
 from . import icons, theme
 from .pages.overview import OverviewPage
 from .pages.report import ReportPage
 from .pages.settings_page import SettingsPage
 from .pages.upgrade import UpgradePage
-from .widgets import Spinner, label
+from .widgets import PerfBar, Spinner, label
 
 log = logging.getLogger(__name__)
 
 NAV_ITEMS = [("overview", "nav.overview"), ("upgrade", "nav.upgrade"), ("report", "nav.report"), ("settings", "nav.settings")]
+DB_MAX_AGE_DAYS = 7
 
 
 class Worker(QThread):
-    """Runs a callable off the UI thread and emits its result (or the exception)."""
+    """Runs a callable off the UI thread and emits its result (or the exception).
+
+    When `with_progress` is set the callable receives a `progress(text, fraction)` callback
+    whose calls are forwarded to the UI thread through the `progress` signal.
+    """
 
     done = Signal(object)
+    progress = Signal(str, float)
 
-    def __init__(self, func, parent=None) -> None:
+    def __init__(self, func, parent=None, with_progress: bool = False) -> None:
         super().__init__(parent)
         self.func = func
+        self.with_progress = with_progress
 
     def run(self) -> None:
         try:
-            result = self.func()
+            result = self.func(self.progress.emit) if self.with_progress else self.func()
         except Exception as error:  # noqa: BLE001 - forwarded to the UI
             log.exception("Background task failed")
             result = error
@@ -104,6 +112,7 @@ class MainWindow(QMainWindow):
         self.info: SystemInfo | None = None
         self._workers: list[Worker] = []
         self._auto_update_done = False
+        self.building = False
 
         self.setWindowTitle(APP_NAME)
         self.setWindowIcon(icons.logo_icon())
@@ -183,6 +192,18 @@ class MainWindow(QMainWindow):
             layout.addWidget(button)
         layout.addStretch(1)
 
+        self.build_box = QWidget()
+        build_layout = QVBoxLayout(self.build_box)
+        build_layout.setContentsMargins(4, 0, 4, 8)
+        build_layout.setSpacing(2)
+        self.build_title = label(tr("db.building"), "accent")
+        self.build_bar = PerfBar("", 0, "", height=4)
+        self.build_step = label("", "faint", wrap=True)
+        for widget in (self.build_title, self.build_bar, self.build_step):
+            build_layout.addWidget(widget)
+        self.build_box.hide()
+        layout.addWidget(self.build_box)
+
         self.rescan_btn = QPushButton(tr("nav.rescan"))
         self.rescan_btn.setObjectName("ghost")
         self.rescan_btn.setIcon(icons.icon("refresh", theme.MUTED))
@@ -197,6 +218,7 @@ class MainWindow(QMainWindow):
         for key, text_key in NAV_ITEMS:
             self.nav_buttons[key].setText(tr(text_key))
         self.rescan_btn.setText(tr("nav.rescan"))
+        self.build_title.setText(tr("db.building"))
         self.loading_text.setText(tr("loading.title"))
         self.loading_sub.setText(tr("loading.subtitle"))
 
@@ -215,9 +237,11 @@ class MainWindow(QMainWindow):
         return page
 
     # -- background work --------------------------------------------------------
-    def _run(self, func, callback) -> None:
-        worker = Worker(func, self)
+    def _run(self, func, callback, progress=None) -> None:
+        worker = Worker(func, self, with_progress=progress is not None)
         worker.done.connect(callback)
+        if progress is not None:
+            worker.progress.connect(progress)
         worker.finished.connect(lambda: self._workers.remove(worker) if worker in self._workers else None)
         self._workers.append(worker)
         worker.start()
@@ -239,32 +263,45 @@ class MainWindow(QMainWindow):
         for button in self.nav_buttons.values():
             button.setEnabled(True)
         self.build_pages(keep="overview" if not self.pages else None)
-        if self.settings.auto_update_db and not self._auto_update_done:
+        stale = self.db.origin != "web" or self.db.age_days() > DB_MAX_AGE_DAYS
+        if self.settings.auto_update_db and stale and not self._auto_update_done:
             self._auto_update_done = True
             self.update_database(silent=True)
 
     def update_database(self, silent: bool = False) -> None:
+        """Build the benchmark & price database from web sources in the background."""
+        if self.building or self.info is None:
+            return
+        self.building = True
+        self.build_box.show()
+        self.build_bar.set_value(0, "")
+        self.build_step.setText("")
         if not silent:
-            self.toast.show_message(tr("db.checking"))
-        self._run(lambda: fetch_online(self.db.version), lambda result: self._on_db_fetched(result, silent))
+            self.toast.show_message(tr("db.build_started"))
+        if self.db.origin != "web":
+            self.build_pages()  # show the "building" banner instead of the "seed data" one
+        info = self.info
+        self._run(
+            lambda progress: build_database(progress, [gpu.name for gpu in info.gpus], info.cpu.name),
+            self._on_db_built,
+            progress=self._on_build_progress,
+        )
 
-    def _on_db_fetched(self, result, silent: bool) -> None:
-        if isinstance(result, Exception):
-            result = (None, "error")
-        db, status = result
-        if db is not None:
-            self.db = db
-            self.build_pages()
-            self.toast.show_message(tr("db.updated", updated=db.updated))
-        elif not silent:
-            self.toast.show_message(tr("db.current") if status == "current" else tr("db.error"))
-        settings_page = self.pages.get("settings")
-        if isinstance(settings_page, SettingsPage):
-            settings_page.set_db_info(self._db_info())
+    def _on_build_progress(self, text: str, fraction: float) -> None:
+        self.build_bar.set_value(fraction, f"{fraction * 100:.0f}%")
+        self.build_step.setText(text)
 
-    def _db_info(self) -> str:
-        source = tr("db.source_online") if self.db.source == "online" else tr("db.source_bundled")
-        return tr("db.footer", updated=self.db.updated, source=source)
+    def _on_db_built(self, result) -> None:
+        self.building = False
+        self.build_box.hide()
+        if isinstance(result, HardwareDatabase):
+            self.db = result
+            shops = ", ".join(s["name"].split(" - ")[0] for s in result.sources if s.get("ok") and "price" in s["name"].lower())
+            self.toast.show_message(tr("db.built", gpus=len(result.gpus), cpus=len(result.cpus), shops=shops or "—"), 6000)
+        else:
+            self.toast.show_message(tr("db.build_failed"), 6000)
+        self.build_pages()
+
 
     # -- pages -----------------------------------------------------------------
     def current_page_key(self) -> str:
@@ -284,11 +321,11 @@ class MainWindow(QMainWindow):
             self.stack.removeWidget(page)
             page.deleteLater()
         overview = OverviewPage(self.info, analysis, hide_name)
-        upgrade = UpgradePage(analysis, self.db.source)
+        upgrade = UpgradePage(analysis, building=self.building)
         upgrade.update_requested.connect(self.update_database)
         host = "PC" if hide_name else self.info.os.hostname
         report = ReportPage(build_html(self.info, analysis, hide_name), host)
-        settings = SettingsPage(self.settings, self._db_info())
+        settings = SettingsPage(self.settings, self.db, building=self.building)
         settings.language_changed.connect(self.change_language)
         settings.currency_changed.connect(lambda _code: self.build_pages())
         settings.privacy_changed.connect(lambda: self.build_pages())

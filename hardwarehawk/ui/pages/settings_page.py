@@ -10,8 +10,9 @@ from ... import APP_NAME, REPO_URL, __version__
 from ...i18n import system_language, tr
 from ...paths import user_data_dir
 from ...settings import AppSettings
+from ...upgrade.database import HardwareDatabase
 from .. import icons, theme
-from ..widgets import Card, label
+from ..widgets import Card, Chip, label
 
 
 class SettingsPage(QScrollArea):
@@ -20,7 +21,7 @@ class SettingsPage(QScrollArea):
     privacy_changed = Signal()
     update_requested = Signal()
 
-    def __init__(self, settings: AppSettings, db_info: str) -> None:
+    def __init__(self, settings: AppSettings, db: HardwareDatabase, building: bool = False) -> None:
         super().__init__()
         self.settings = settings
         self.setWidgetResizable(True)
@@ -53,19 +54,42 @@ class SettingsPage(QScrollArea):
 
         # -- online data -----------------------------------------------------------
         online = Card(tr("settings.database"), "globe")
-        self.auto_update = QCheckBox(tr("settings.auto_update").replace("&", "&&"))
+        online.body.addWidget(label(tr("settings.database_hint"), "faint", wrap=True))
+        self.auto_update = QCheckBox(tr("settings.auto_update"))
         self.auto_update.setChecked(settings.auto_update_db)
         self.auto_update.toggled.connect(lambda value: setattr(settings, "auto_update_db", value))
         online.body.addWidget(self.auto_update)
-        online.body.addWidget(label(tr("settings.database_hint"), "faint", wrap=True))
+
         row = QHBoxLayout()
-        self.db_label = label(db_info, "muted", wrap=True)
-        row.addWidget(self.db_label, 1)
-        update_btn = QPushButton(tr("db.update_now"))
-        update_btn.setIcon(icons.icon("refresh", theme.TEXT))
+        if db.origin == "web":
+            status = tr("settings.db_web", date=db.built_at.replace("T", " ")[:16])
+        else:
+            status = tr("settings.db_seed")
+        row.addWidget(label(status, "kvValue", wrap=True), 1)
+        update_btn = QPushButton(tr("db.building") if building else tr("db.build_now"))
+        update_btn.setObjectName("primary")
+        update_btn.setIcon(icons.icon("refresh", "#06231C"))
+        update_btn.setEnabled(not building)
         update_btn.clicked.connect(self.update_requested.emit)
         row.addWidget(update_btn)
         online.body.addLayout(row)
+
+        for source in db.sources:
+            line = QHBoxLayout()
+            line.setSpacing(8)
+            ok = source.get("ok")
+            line.addWidget(Chip("OK" if ok else tr("settings.src_failed"), theme.ACCENT if ok else theme.DANGER))
+            link = QPushButton(source["name"])
+            link.setObjectName("link")
+            url = source.get("url", "")
+            link.setToolTip(url)
+            link.clicked.connect(lambda _=False, u=url: QDesktopServices.openUrl(QUrl(u)))
+            line.addWidget(link)
+            detail = tr("settings.src_items", count=source.get("items", 0)) if ok else (
+                tr("settings.src_blocked") if source.get("error") == "blocked" else source.get("error", "")
+            )
+            line.addWidget(label(detail, "faint", wrap=True), 1)
+            online.body.addLayout(line)
         layout.addWidget(online)
 
         # -- privacy -----------------------------------------------------------------
@@ -107,9 +131,6 @@ class SettingsPage(QScrollArea):
         row.addLayout(texts, 1)
         row.addWidget(control)
         return row
-
-    def set_db_info(self, text: str) -> None:
-        self.db_label.setText(text)
 
     def _on_language(self) -> None:
         code = self.language_combo.currentData()

@@ -16,14 +16,6 @@ WARN = "#FFB547"
 DANGER = "#FF5C7A"
 INFO = "#5AB8FF"
 
-PRIORITY_COLORS = {
-    "high": DANGER,
-    "free": ACCENT,
-    "medium": WARN,
-    "low": INFO,
-    "ok": ACCENT_DIM,
-}
-
 FONT_FAMILY = "Segoe UI Variable Text, Segoe UI, sans-serif"
 
 

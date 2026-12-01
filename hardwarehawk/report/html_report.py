@@ -10,7 +10,8 @@ from .. import formatting as fmt
 from ..hardware.models import SystemInfo
 from ..i18n import language, tr
 from ..ui import icons, theme
-from ..upgrade.advisor import Analysis
+from ..upgrade.advisor import Analysis, Suggestion
+from ..upgrade.explain import explain
 
 CSS = f"""
 :root {{ --accent:{theme.ACCENT}; --accent2:{theme.ACCENT_2}; --bg:{theme.BG}; --surface:{theme.SURFACE};
@@ -68,6 +69,12 @@ table.opts th {{ text-align:left; color:var(--faint); font-weight:600; font-size
 table.opts td {{ padding:5px 6px; border-bottom:1px solid {theme.SURFACE_2}; }}
 table.opts tr.rec td {{ color:var(--accent); font-weight:600; }}
 .note {{ color:var(--faint); font-size:11px; margin-top:8px; }}
+.hint {{ color:var(--muted); margin:-6px 0 12px; }}
+ul.why {{ margin:8px 0 0; padding-left:18px; color:var(--text); }}
+ul.why li {{ margin:3px 0; }}
+ul.why li.caution {{ color:var(--warn); }}
+.how {{ background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:8px 12px; margin-top:8px; }}
+ul.src {{ margin:0; padding-left:18px; }} ul.src a {{ color:var(--accent); text-decoration:none; }}
 footer {{ margin-top:34px; padding-top:16px; border-top:1px solid var(--border); color:var(--faint); font-size:11px;
         display:flex; justify-content:space-between; }}
 footer a {{ color:var(--accent); text-decoration:none; }}
@@ -76,7 +83,8 @@ footer a {{ color:var(--accent); text-decoration:none; }}
 @media print {{ .wrap {{ padding:22px 22px 26px; }} }}
 """
 
-PRIORITY_CLASS = {"high": "danger", "free": "", "medium": "warn", "low": "info", "ok": ""}
+IMPACT_COLORS = {"big": theme.ACCENT, "medium": theme.ACCENT_2, "small": theme.INFO}
+KIND_COLORS = {"fix": theme.WARN, "tip": theme.INFO, "ok": theme.ACCENT_DIM}
 
 
 def _e(value) -> str:
@@ -173,7 +181,7 @@ def build_html(info: SystemInfo, analysis: Analysis, hide_pc_name: bool = False)
     for gpu in info.gpus:
         inner = ""
         if gpu is info.primary_gpu:
-            inner += _bar(tr("perf.gaming_index"), a.gpu_index / 130, f"{a.gpu_index:.0f}")
+            inner += _bar(tr("perf.gaming_index"), a.gpu_index / 100, f"{a.gpu_index:.0f} / 100")
         inner += _kv([
             (tr("gpu.vendor"), gpu.vendor),
             (tr("gpu.vram"), fmt.mem_size(gpu.vram_bytes) if gpu.vram_bytes else ""),
@@ -232,36 +240,63 @@ def build_html(info: SystemInfo, analysis: Analysis, hide_pc_name: bool = False)
     ])))
 
     # -- suggestions --------------------------------------------------------------
-    suggestions = ""
-    for s in a.suggestions:
-        color = theme.PRIORITY_COLORS.get(s.priority, accent)
+    def suggestion_html(sg: Suggestion) -> str:
+        color = IMPACT_COLORS.get(sg.impact) if sg.kind == "upgrade" else KIND_COLORS.get(sg.kind, accent)
+        chip_text = tr(f"impact.{sg.impact}") if sg.kind == "upgrade" else tr(f"kindlabel.{sg.kind}")
         change = ""
-        if s.current or s.proposed:
-            change = f"<div class='change'>{_e(tr('upgrade.now'))}: {_e(s.current)}"
-            change += f" &nbsp;➜&nbsp; <b>{_e(s.proposed)}</b></div>" if s.proposed else "</div>"
-        options = ""
-        if s.options:
+        if sg.current or sg.proposed:
+            change = f"<div class='change'>{_e(tr('upgrade.now'))}: {_e(sg.current)}"
+            change += f" &nbsp;➜&nbsp; <b>{_e(sg.proposed)}</b></div>" if sg.proposed else "</div>"
+        extra = ""
+        if sg.how_to:
+            extra += f"<div class='how'><b>{_e(tr('upgrade.how_to'))}:</b> {_e(sg.how_to)}</div>"
+        if sg.options:
             rows = "".join(
                 f"<tr class='{'rec' if o.recommended else ''}'><td>{_e(o.name)}{' ★' if o.recommended else ''}"
                 f"<br><span class='lbl'>{_e(o.note)}</span></td><td>~{o.fps:.0f}</td>"
                 f"<td>{fmt.percent(o.gain)}</td><td>{_e(fmt.money(o.price, a.currency))}</td></tr>"
-                for o in s.options
+                for o in sg.options
             )
-            options = (
+            extra += (
                 f"<table class='opts'><tr><th>{_e(tr('opt.model'))}</th><th>{_e(tr('opt.fps'))}</th>"
                 f"<th>{_e(tr('opt.gain'))}</th><th>{_e(tr('opt.price'))}</th></tr>{rows}</table>"
             )
+            best = sg.recommended
+            if best:
+                why = explain(a, sg, best)
+                items = "".join(f"<li>{_e(r)}</li>" for r in why.reasons) + "".join(f"<li class='caution'>{_e(c)}</li>" for c in why.cautions)
+                extra += f"<div style='margin-top:8px'><b>{_e(tr('report.why', name=best.name))}</b><ul class='why'>{items}</ul></div>"
         side = ""
-        if s.gain_text:
-            side += f"<div class='gain'>{_e(s.gain_text)}</div><div class='lbl'>{_e(tr('upgrade.expected_gain'))}</div>"
-        if s.cost_min:
-            side += f"<div class='cost'>{_e(fmt.money_range(s.cost_min, s.cost_max, a.currency))}</div><div class='lbl'>{_e(tr('upgrade.approx_cost'))}</div>"
-        suggestions += f"""
+        if sg.gain_text:
+            side += f"<div class='gain'>{_e(sg.gain_text)}</div><div class='lbl'>{_e(tr('upgrade.expected_gain'))}</div>"
+        if sg.cost_min:
+            side += f"<div class='cost'>{_e(fmt.money_range(sg.cost_min, sg.cost_max, a.currency))}</div><div class='lbl'>{_e(tr('upgrade.approx_cost'))}</div>"
+        return f"""
 <div class="sg" style="border-left-color:{color}">
-  <div><h4>{_e(s.title)} <span class="chip {PRIORITY_CLASS.get(s.priority, '')}">{_e(tr(f"priority.{s.priority}"))}</span></h4>
-    <p>{_e(s.body)}</p>{change}{options}</div>
+  <div><h4>{_e(sg.title)} <span class="chip" style="color:{color}">{_e(chip_text)}</span></h4>
+    <p>{_e(sg.body)}</p>{change}{extra}</div>
   <div class="side">{side}</div>
 </div>"""
+
+    suggestions = ""
+    for kind in ("fix", "upgrade", "tip"):
+        items = a.of_kind(kind)
+        if items:
+            suggestions += f"<h2>{_e(tr(f'section.{kind}'))}</h2><div class='hint'>{_e(tr(f'section.{kind}_hint'))}</div>"
+            suggestions += "".join(suggestion_html(sg) for sg in items)
+    fine = a.of_kind("ok")
+    if fine:
+        rows = "".join(f"<tr><td>{_e(sg.title)}</td><td>{_e(sg.body)}</td></tr>" for sg in fine)
+        suggestions += f"<h2>{_e(tr('section.ok'))}</h2><div class='card'><table class='kv'>{rows}</table></div>"
+
+    if a.db_origin == "web":
+        source_items = "".join(
+            f"<li><a href='{_e(src.get('url', ''))}'>{_e(src['name'])}</a> - {_e(tr('settings.src_items', count=src.get('items', 0)) if src.get('ok') else (tr('settings.src_blocked') if src.get('error') == 'blocked' else src.get('error', '')))}</li>"
+            for src in a.db_sources
+        )
+        data_sources = f"<p>{_e(tr('report.sources_web', date=a.db_built.replace('T', ' ')[:16]))}</p><ul class='src'>{source_items}</ul>"
+    else:
+        data_sources = f"<p>{_e(tr('db.footer_seed'))}</p>"
 
     bottleneck = f"""
 <div class="card">
@@ -286,8 +321,9 @@ def build_html(info: SystemInfo, analysis: Analysis, hide_pc_name: bool = False)
 <div class="grid">{''.join(cards)}</div>
 <h2>{_e(tr("bottleneck.title"))}</h2>
 {bottleneck}
-<h2>{_e(tr("upgrade.suggestions"))}</h2>
 {suggestions}
-<footer><span>{APP_NAME} {__version__} · {_e(tr("db.footer_short", updated=a.db_updated))}</span>
+<h2>{_e(tr("report.sources"))}</h2>
+<div class="card">{data_sources}</div>
+<footer><span>{APP_NAME} {__version__} · {_e(tr("db.footer_short", updated=a.db_built[:10]))}</span>
 <a href="{REPO_URL}">{REPO_URL.replace("https://", "")}</a></footer>
 </div></body></html>"""

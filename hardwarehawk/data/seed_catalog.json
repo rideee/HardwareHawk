@@ -1,139 +1,224 @@
 {
- "version": 2026120101,
- "updated": "2026-12-01",
- "notes": "Gaming indexes are relative averages compiled from public benchmark aggregates (1440p, demanding AAA titles). GPU: RTX 4090 = 100. CPU: Ryzen 7 9800X3D = 100. Prices are approximate street prices - always check current offers.",
+ "schema": 2,
+ "origin": "seed",
+ "built_at": "2026-12-01T00:00:00",
+ "sources": [],
+ "model": {
+  "gpu_k": 1.45,
+  "pixel_exp": 0.8,
+  "cpu_k": 2.2
+ },
+ "notes": "Fallback catalog. Gaming indexes are approximate relative averages; HardwareHawk replaces them with data downloaded from web sources when it builds its database.",
  "gpus": [
   {
    "name": "GeForce RTX 5090",
    "match": [
     "rtx 5090"
    ],
-   "index": 130,
+   "index": 117,
    "vram_gb": 32,
    "psu_w": 1000,
    "price_usd": 2100,
    "price_pln": 10999,
-   "available": true
+   "available": true,
+   "notes_en": "NVIDIA's Blackwell flagship with 32 GB GDDR7 on a 512-bit bus. The fastest gaming GPU, built for 4K and ultrawide at max settings with path tracing; DLSS 4 with multi frame generation. Very high power draw (~575 W) and price.",
+   "notes_pl": "Flagowiec NVIDII (Blackwell) z 32 GB GDDR7 na 512-bitowej szynie. Najszybsza karta do gier, do 4K i ultrawide na maksymalnych ustawieniach z path tracingiem; DLSS 4 z generowaniem wielu klatek. Bardzo wysoki pobór mocy (~575 W) i cena."
   },
   {
    "name": "GeForce RTX 5080",
    "match": [
     "rtx 5080"
    ],
-   "index": 82,
+   "index": 89,
    "vram_gb": 16,
    "psu_w": 850,
    "price_usd": 1050,
    "price_pln": 4999,
-   "available": true
+   "available": true,
+   "notes_en": "Blackwell high-end card with 16 GB GDDR7 (~360 W). Excellent for 1440p high refresh and 4K, strong ray tracing and DLSS 4 multi frame generation.",
+   "notes_pl": "Wydajna karta Blackwell z 16 GB GDDR7 (~360 W). Świetna do 1440p z wysokim odświeżaniem i do 4K, mocny ray tracing oraz DLSS 4 z generowaniem wielu klatek."
   },
   {
    "name": "GeForce RTX 5070 Ti",
    "match": [
     "rtx 5070 ti"
    ],
-   "index": 72,
+   "index": 81,
    "vram_gb": 16,
    "psu_w": 750,
    "price_usd": 780,
    "price_pln": 3699,
-   "available": true
+   "available": true,
+   "notes_en": "Blackwell upper-mid-range GPU with 16 GB GDDR7 (~300 W). Close to the previous RTX 4080 Super; the 16 GB buffer is comfortable for 1440p/4K textures. DLSS 4 support.",
+   "notes_pl": "Karta Blackwell z wyższej średniej półki, 16 GB GDDR7 (~300 W). Wydajność zbliżona do RTX 4080 Super; 16 GB pamięci wystarcza na tekstury w 1440p/4K. Obsługa DLSS 4."
   },
   {
    "name": "GeForce RTX 5070",
    "match": [
     "rtx 5070"
    ],
-   "index": 58,
+   "index": 66,
    "vram_gb": 12,
    "psu_w": 650,
    "price_usd": 560,
    "price_pln": 2599,
-   "available": true
+   "available": true,
+   "notes_en": "Blackwell mid-range GPU with 12 GB GDDR7 (~250 W). A solid 1440p card; 12 GB can become tight in the newest games at 4K with ultra textures.",
+   "notes_pl": "Karta Blackwell ze średniej półki, 12 GB GDDR7 (~250 W). Solidna do 1440p; 12 GB może być na granicy w najnowszych grach w 4K z teksturami ultra."
   },
   {
    "name": "GeForce RTX 5060 Ti 16GB",
    "match": [
     "rtx 5060 ti"
    ],
-   "index": 40,
+   "index": 49,
    "vram_gb": 16,
    "psu_w": 600,
    "price_usd": 440,
    "price_pln": 1999,
-   "available": true
+   "available": true,
+   "notes_en": "Blackwell mainstream card in the 16 GB version (~180 W). Good for 1080p/1440p; the larger memory avoids the texture problems of 8 GB cards.",
+   "notes_pl": "Karta Blackwell z głównego nurtu w wersji 16 GB (~180 W). Dobra do 1080p/1440p; większa pamięć eliminuje problemy z teksturami znane z kart 8 GB."
+  },
+  {
+   "name": "GeForce RTX 5060 Ti 8GB",
+   "match": [
+    "rtx 5060 ti"
+   ],
+   "index": 45,
+   "vram_gb": 8,
+   "psu_w": 550,
+   "price_usd": 380,
+   "price_pln": 1699,
+   "available": true,
+   "notes_en": "Same GPU as the 16 GB model but with 8 GB of memory, which hurts in memory-heavy games. Prefer the 16 GB version if the price difference is small.",
+   "notes_pl": "Ten sam układ co model 16 GB, ale z 8 GB pamięci, co szkodzi w grach wymagających dużo VRAM. Lepiej wybrać wersję 16 GB, jeśli różnica w cenie jest niewielka."
   },
   {
    "name": "GeForce RTX 5060",
    "match": [
     "rtx 5060"
    ],
-   "index": 33,
+   "index": 40,
    "vram_gb": 8,
    "psu_w": 550,
    "price_usd": 310,
    "price_pln": 1399,
-   "available": true
+   "available": true,
+   "notes_en": "Entry Blackwell card with 8 GB GDDR7 (~145 W) aimed at 1080p. Efficient and supports DLSS 4, but 8 GB limits texture settings in new titles.",
+   "notes_pl": "Podstawowa karta Blackwell z 8 GB GDDR7 (~145 W) do 1080p. Energooszczędna i obsługuje DLSS 4, ale 8 GB ogranicza ustawienia tekstur w nowych grach."
+  },
+  {
+   "name": "GeForce RTX 5050",
+   "match": [
+    "rtx 5050"
+   ],
+   "index": 30,
+   "vram_gb": 8,
+   "psu_w": 450,
+   "price_usd": 250,
+   "price_pln": 1099,
+   "available": true,
+   "notes_en": "Budget Blackwell card with 8 GB (~130 W) for 1080p at medium-high settings.",
+   "notes_pl": "Budżetowa karta Blackwell z 8 GB (~130 W) do 1080p na średnio-wysokich ustawieniach."
   },
   {
    "name": "Radeon RX 9070 XT",
    "match": [
     "rx 9070 xt"
    ],
-   "index": 70,
+   "index": 81,
    "vram_gb": 16,
    "psu_w": 750,
    "price_usd": 680,
    "price_pln": 3099,
-   "available": true
+   "available": true,
+   "notes_en": "AMD RDNA 4 card with 16 GB GDDR6 (~304 W). Raster performance close to the RTX 5070 Ti at a lower price, much better ray tracing than RDNA 3, and FSR 4 (machine-learning upscaling).",
+   "notes_pl": "Karta AMD RDNA 4 z 16 GB GDDR6 (~304 W). Wydajność w rasteryzacji zbliżona do RTX 5070 Ti w niższej cenie, znacznie lepszy ray tracing niż w RDNA 3 oraz FSR 4 (upscaling oparty na uczeniu maszynowym)."
   },
   {
    "name": "Radeon RX 9070",
    "match": [
     "rx 9070"
    ],
-   "index": 63,
+   "index": 72,
    "vram_gb": 16,
    "psu_w": 650,
    "price_usd": 590,
    "price_pln": 2699,
-   "available": true
+   "available": true,
+   "notes_en": "Cut-down RDNA 4 with 16 GB GDDR6 and lower power (~220 W). Very efficient 1440p card, also supports FSR 4.",
+   "notes_pl": "Okrojona wersja RDNA 4 z 16 GB GDDR6 i niższym poborem mocy (~220 W). Bardzo efektywna karta do 1440p, obsługuje FSR 4."
+  },
+  {
+   "name": "Radeon RX 9070 GRE",
+   "match": [
+    "rx 9070 gre"
+   ],
+   "index": 60,
+   "vram_gb": 12,
+   "psu_w": 650,
+   "price_usd": 550,
+   "price_pln": 2499,
+   "available": true,
+   "notes_en": "RDNA 4 card with 12 GB GDDR6, positioned between the RX 9060 XT and RX 9070. Good 1440p option with FSR 4.",
+   "notes_pl": "Karta RDNA 4 z 12 GB GDDR6, pozycjonowana między RX 9060 XT a RX 9070. Dobra opcja do 1440p z FSR 4."
   },
   {
    "name": "Radeon RX 9060 XT 16GB",
    "match": [
     "rx 9060 xt"
    ],
-   "index": 39,
+   "index": 47,
    "vram_gb": 16,
    "psu_w": 550,
    "price_usd": 370,
    "price_pln": 1649,
-   "available": true
+   "available": true,
+   "notes_en": "Mainstream RDNA 4 card with 16 GB (~160-180 W). Strong value for 1080p/1440p, FSR 4 support.",
+   "notes_pl": "Karta RDNA 4 z głównego nurtu z 16 GB (~160-180 W). Bardzo dobry stosunek ceny do wydajności w 1080p/1440p, obsługa FSR 4."
+  },
+  {
+   "name": "Radeon RX 9060 XT 8GB",
+   "match": [
+    "rx 9060 xt"
+   ],
+   "index": 43,
+   "vram_gb": 8,
+   "psu_w": 500,
+   "price_usd": 300,
+   "price_pln": 1399,
+   "available": true,
+   "notes_en": "The 8 GB version of the RX 9060 XT: cheaper, but limited in memory-hungry games. The 16 GB model is the safer choice.",
+   "notes_pl": "Wersja 8 GB karty RX 9060 XT: tańsza, ale ograniczona w grach wymagających dużo pamięci. Model 16 GB to bezpieczniejszy wybór."
   },
   {
    "name": "Intel Arc B580",
    "match": [
     "arc b580"
    ],
-   "index": 29,
+   "index": 35,
    "vram_gb": 12,
    "psu_w": 550,
    "price_usd": 260,
    "price_pln": 1199,
-   "available": true
+   "available": true,
+   "notes_en": "Intel Battlemage card with 12 GB (~190 W). Great value at 1080p/1440p and XeSS 2 support; works best with Resizable BAR enabled and a modern CPU.",
+   "notes_pl": "Karta Intel Battlemage z 12 GB (~190 W). Świetny stosunek ceny do wydajności w 1080p/1440p i obsługa XeSS 2; najlepiej działa z włączonym Resizable BAR i nowoczesnym procesorem."
   },
   {
    "name": "Intel Arc B570",
    "match": [
     "arc b570"
    ],
-   "index": 25,
+   "index": 30,
    "vram_gb": 10,
    "psu_w": 500,
    "price_usd": 230,
    "price_pln": 999,
-   "available": true
+   "available": true,
+   "notes_en": "Smaller Battlemage card with 10 GB (~150 W) for 1080p. Requires Resizable BAR.",
+   "notes_pl": "Mniejsza karta Battlemage z 10 GB (~150 W) do 1080p. Wymaga Resizable BAR."
   },
   {
    "name": "GeForce RTX 4090",
@@ -145,679 +230,807 @@
    "psu_w": 850,
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "GeForce RTX 4080 Super",
    "match": [
     "rtx 4080 super"
    ],
-   "index": 77,
+   "index": 83,
    "vram_gb": 16,
    "psu_w": 750,
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "GeForce RTX 4080",
    "match": [
     "rtx 4080"
    ],
-   "index": 75,
+   "index": 81,
    "vram_gb": 16,
    "psu_w": 750,
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "GeForce RTX 4070 Ti Super",
    "match": [
     "rtx 4070 ti super"
    ],
-   "index": 66,
+   "index": 73,
    "vram_gb": 16,
    "psu_w": 700,
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "GeForce RTX 4070 Ti",
    "match": [
     "rtx 4070 ti"
    ],
-   "index": 60,
+   "index": 67,
    "vram_gb": 12,
    "psu_w": 700,
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "GeForce RTX 4070 Super",
    "match": [
     "rtx 4070 super"
    ],
-   "index": 55,
+   "index": 62,
    "vram_gb": 12,
    "psu_w": 650,
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "GeForce RTX 4070",
    "match": [
     "rtx 4070"
    ],
-   "index": 47,
+   "index": 54,
    "vram_gb": 12,
    "psu_w": 650,
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
-   "name": "GeForce RTX 4060 Ti",
+   "name": "GeForce RTX 4060 Ti 16GB",
    "match": [
     "rtx 4060 ti"
    ],
-   "index": 34,
+   "index": 41,
+   "vram_gb": 16,
+   "psu_w": 550,
+   "price_usd": 0,
+   "price_pln": 0,
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
+  },
+  {
+   "name": "GeForce RTX 4060 Ti 8GB",
+   "match": [
+    "rtx 4060 ti"
+   ],
+   "index": 40,
    "vram_gb": 8,
    "psu_w": 550,
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "GeForce RTX 4060",
    "match": [
     "rtx 4060"
    ],
-   "index": 27,
+   "index": 33,
    "vram_gb": 8,
    "psu_w": 550,
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "GeForce RTX 3090 Ti",
    "match": [
     "rtx 3090 ti"
    ],
-   "index": 56,
+   "index": 66,
    "vram_gb": 24,
    "psu_w": 850,
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "GeForce RTX 3090",
    "match": [
     "rtx 3090"
    ],
-   "index": 51,
+   "index": 60,
    "vram_gb": 24,
    "psu_w": 750,
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "GeForce RTX 3080 Ti",
    "match": [
     "rtx 3080 ti"
    ],
-   "index": 49,
+   "index": 57,
    "vram_gb": 12,
    "psu_w": 750,
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "GeForce RTX 3080",
    "match": [
     "rtx 3080"
    ],
-   "index": 45,
+   "index": 53,
    "vram_gb": 10,
    "psu_w": 750,
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "GeForce RTX 3070 Ti",
    "match": [
     "rtx 3070 ti"
    ],
-   "index": 37,
+   "index": 44,
    "vram_gb": 8,
    "psu_w": 750,
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "GeForce RTX 3070",
    "match": [
     "rtx 3070"
    ],
-   "index": 34,
+   "index": 40,
    "vram_gb": 8,
    "psu_w": 650,
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "GeForce RTX 3060 Ti",
    "match": [
     "rtx 3060 ti"
    ],
-   "index": 30,
+   "index": 35,
    "vram_gb": 8,
    "psu_w": 600,
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "GeForce RTX 3060",
    "match": [
     "rtx 3060"
    ],
-   "index": 22,
+   "index": 29,
    "vram_gb": 12,
    "psu_w": 550,
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "GeForce RTX 3050",
    "match": [
     "rtx 3050"
    ],
-   "index": 15,
+   "index": 19,
    "vram_gb": 8,
    "psu_w": 450,
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "GeForce RTX 2080 Ti",
    "match": [
     "rtx 2080 ti"
    ],
-   "index": 33,
+   "index": 38,
    "vram_gb": 11,
    "psu_w": 650,
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "GeForce RTX 2080 Super",
    "match": [
     "rtx 2080 super"
    ],
-   "index": 26,
+   "index": 31,
    "vram_gb": 8,
    "psu_w": 650,
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "GeForce RTX 2080",
    "match": [
     "rtx 2080"
    ],
-   "index": 24,
+   "index": 29,
    "vram_gb": 8,
    "psu_w": 650,
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "GeForce RTX 2070 Super",
    "match": [
     "rtx 2070 super"
    ],
-   "index": 22,
+   "index": 27,
    "vram_gb": 8,
    "psu_w": 650,
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "GeForce RTX 2070",
    "match": [
     "rtx 2070"
    ],
-   "index": 19,
+   "index": 23,
    "vram_gb": 8,
    "psu_w": 550,
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "GeForce RTX 2060 Super",
    "match": [
     "rtx 2060 super"
    ],
-   "index": 18,
+   "index": 22,
    "vram_gb": 8,
    "psu_w": 550,
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "GeForce RTX 2060",
    "match": [
     "rtx 2060"
    ],
-   "index": 16,
+   "index": 19,
    "vram_gb": 6,
    "psu_w": 500,
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "GeForce GTX 1080 Ti",
    "match": [
     "gtx 1080 ti"
    ],
-   "index": 21,
+   "index": 25,
    "vram_gb": 11,
    "psu_w": 600,
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "GeForce GTX 1080",
    "match": [
     "gtx 1080"
    ],
-   "index": 16,
+   "index": 19,
    "vram_gb": 8,
    "psu_w": 500,
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "GeForce GTX 1070 Ti",
    "match": [
     "gtx 1070 ti"
    ],
-   "index": 14.5,
+   "index": 17,
    "vram_gb": 8,
    "psu_w": 500,
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "GeForce GTX 1070",
    "match": [
     "gtx 1070"
    ],
-   "index": 13,
+   "index": 15.5,
    "vram_gb": 8,
    "psu_w": 500,
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "GeForce GTX 1660 Ti",
    "match": [
     "gtx 1660 ti"
    ],
-   "index": 12,
+   "index": 14,
    "vram_gb": 6,
    "psu_w": 450,
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "GeForce GTX 1660 Super",
    "match": [
     "gtx 1660 super"
    ],
-   "index": 12,
+   "index": 14,
    "vram_gb": 6,
    "psu_w": 450,
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "GeForce GTX 1660",
    "match": [
     "gtx 1660"
    ],
-   "index": 11,
+   "index": 13,
    "vram_gb": 6,
    "psu_w": 450,
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "GeForce GTX 1650 Super",
    "match": [
     "gtx 1650 super"
    ],
-   "index": 9,
+   "index": 11,
    "vram_gb": 4,
    "psu_w": 350,
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "GeForce GTX 1650",
    "match": [
     "gtx 1650"
    ],
-   "index": 7,
+   "index": 8.5,
    "vram_gb": 4,
    "psu_w": 300,
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "GeForce GTX 1060",
    "match": [
     "gtx 1060"
    ],
-   "index": 9.5,
+   "index": 11,
    "vram_gb": 6,
    "psu_w": 400,
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "GeForce GTX 1050 Ti",
    "match": [
     "gtx 1050 ti"
    ],
-   "index": 5.5,
+   "index": 6.5,
    "vram_gb": 4,
    "psu_w": 300,
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "GeForce GTX 970",
    "match": [
     "gtx 970"
    ],
-   "index": 7.5,
+   "index": 9,
    "vram_gb": 4,
    "psu_w": 450,
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Radeon RX 7900 XTX",
    "match": [
     "rx 7900 xtx"
    ],
-   "index": 76,
+   "index": 87,
    "vram_gb": 24,
    "psu_w": 850,
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Radeon RX 7900 XT",
    "match": [
     "rx 7900 xt"
    ],
-   "index": 66,
+   "index": 76,
    "vram_gb": 20,
    "psu_w": 750,
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Radeon RX 7900 GRE",
    "match": [
     "rx 7900 gre"
    ],
-   "index": 54,
+   "index": 63,
    "vram_gb": 16,
    "psu_w": 700,
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Radeon RX 7800 XT",
    "match": [
     "rx 7800 xt"
    ],
-   "index": 49,
+   "index": 58,
    "vram_gb": 16,
    "psu_w": 700,
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Radeon RX 7700 XT",
    "match": [
     "rx 7700 xt"
    ],
-   "index": 41,
+   "index": 49,
    "vram_gb": 12,
    "psu_w": 650,
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Radeon RX 7600 XT",
    "match": [
     "rx 7600 xt"
    ],
-   "index": 27,
+   "index": 34,
    "vram_gb": 16,
    "psu_w": 600,
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Radeon RX 7600",
    "match": [
     "rx 7600"
    ],
-   "index": 26,
+   "index": 32,
    "vram_gb": 8,
    "psu_w": 550,
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Radeon RX 6950 XT",
    "match": [
     "rx 6950 xt"
    ],
-   "index": 52,
+   "index": 61,
    "vram_gb": 16,
    "psu_w": 850,
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Radeon RX 6900 XT",
    "match": [
     "rx 6900 xt"
    ],
-   "index": 47,
+   "index": 56,
    "vram_gb": 16,
    "psu_w": 850,
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Radeon RX 6800 XT",
    "match": [
     "rx 6800 xt"
    ],
-   "index": 44,
+   "index": 53,
    "vram_gb": 16,
    "psu_w": 750,
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Radeon RX 6800",
    "match": [
     "rx 6800"
    ],
-   "index": 38,
+   "index": 46,
    "vram_gb": 16,
    "psu_w": 650,
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Radeon RX 6750 XT",
    "match": [
     "rx 6750 xt"
    ],
-   "index": 33,
+   "index": 40,
    "vram_gb": 12,
    "psu_w": 650,
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Radeon RX 6700 XT",
    "match": [
     "rx 6700 xt"
    ],
-   "index": 30,
+   "index": 37,
    "vram_gb": 12,
    "psu_w": 650,
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Radeon RX 6650 XT",
    "match": [
     "rx 6650 xt"
    ],
-   "index": 25,
+   "index": 30,
    "vram_gb": 8,
    "psu_w": 500,
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Radeon RX 6600 XT",
    "match": [
     "rx 6600 xt"
    ],
-   "index": 22,
+   "index": 28,
    "vram_gb": 8,
    "psu_w": 500,
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Radeon RX 6600",
    "match": [
     "rx 6600"
    ],
-   "index": 19,
+   "index": 24,
    "vram_gb": 8,
    "psu_w": 450,
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Radeon RX 6500 XT",
    "match": [
     "rx 6500 xt"
    ],
-   "index": 8,
+   "index": 10,
    "vram_gb": 4,
    "psu_w": 400,
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Radeon RX 5700 XT",
    "match": [
     "rx 5700 xt"
    ],
-   "index": 20,
+   "index": 24,
    "vram_gb": 8,
    "psu_w": 600,
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Radeon RX 5700",
    "match": [
     "rx 5700"
    ],
-   "index": 18,
+   "index": 21,
    "vram_gb": 8,
    "psu_w": 550,
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Radeon RX 5600 XT",
    "match": [
     "rx 5600 xt"
    ],
-   "index": 15,
+   "index": 18,
    "vram_gb": 6,
    "psu_w": 550,
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Radeon RX 580",
@@ -825,36 +1038,42 @@
     "rx 580",
     "rx 590"
    ],
-   "index": 8.5,
+   "index": 10,
    "vram_gb": 8,
    "psu_w": 500,
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Intel Arc A770",
    "match": [
     "arc a770"
    ],
-   "index": 22,
+   "index": 26,
    "vram_gb": 16,
    "psu_w": 650,
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Intel Arc A750",
    "match": [
     "arc a750"
    ],
-   "index": 20,
+   "index": 24,
    "vram_gb": 8,
    "psu_w": 600,
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Radeon 780M (iGPU)",
@@ -862,24 +1081,28 @@
     "780m",
     "890m"
    ],
-   "index": 8,
+   "index": 9.5,
    "vram_gb": 0,
    "psu_w": 0,
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Radeon 680M (iGPU)",
    "match": [
     "680m"
    ],
-   "index": 6.5,
+   "index": 7.5,
    "vram_gb": 0,
    "psu_w": 0,
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Radeon Graphics (iGPU)",
@@ -888,12 +1111,14 @@
     "vega 8",
     "vega 11"
    ],
-   "index": 4,
+   "index": 4.5,
    "vram_gb": 0,
    "psu_w": 0,
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Intel Iris Xe (iGPU)",
@@ -901,12 +1126,14 @@
     "iris xe",
     "arc graphics"
    ],
-   "index": 3,
+   "index": 3.5,
    "vram_gb": 0,
    "psu_w": 0,
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Intel UHD (iGPU)",
@@ -914,15 +1141,31 @@
     "uhd graphics",
     "hd graphics"
    ],
-   "index": 1.5,
+   "index": 1.8,
    "vram_gb": 0,
    "psu_w": 0,
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   }
  ],
  "cpus": [
+  {
+   "name": "Ryzen 7 9850X3D",
+   "match": [
+    "9850x3d"
+   ],
+   "index": 103,
+   "socket": "AM5",
+   "memory": "DDR5",
+   "price_usd": 500,
+   "price_pln": 2299,
+   "available": true,
+   "notes_en": "8-core Zen 5 with 3D V-Cache (96 MB L3) and higher boost than the 9800X3D, currently the fastest gaming CPU. AM5 socket, DDR5.",
+   "notes_pl": "8-rdzeniowy Zen 5 z 3D V-Cache (96 MB L3) i wyższym taktowaniem niż 9800X3D, obecnie najszybszy procesor do gier. Gniazdo AM5, DDR5."
+  },
   {
    "name": "Ryzen 7 9800X3D",
    "match": [
@@ -933,7 +1176,9 @@
    "memory": "DDR5",
    "price_usd": 460,
    "price_pln": 2099,
-   "available": true
+   "available": true,
+   "notes_en": "8-core / 16-thread Zen 5 with 96 MB of 3D V-Cache placed under the cores, so it clocks high. One of the best gaming CPUs; AM5 platform with an upgrade path.",
+   "notes_pl": "8 rdzeni / 16 wątków Zen 5 z 96 MB 3D V-Cache umieszczonym pod rdzeniami, dzięki czemu osiąga wysokie taktowanie. Jeden z najlepszych procesorów do gier; platforma AM5 z możliwością dalszej rozbudowy."
   },
   {
    "name": "Ryzen 9 9950X3D",
@@ -945,103 +1190,135 @@
    "memory": "DDR5",
    "price_usd": 680,
    "price_pln": 2999,
-   "available": true
+   "available": true,
+   "notes_en": "16-core Zen 5 with 3D V-Cache: top gaming performance plus workstation-class multithreading.",
+   "notes_pl": "16-rdzeniowy Zen 5 z 3D V-Cache: najwyższa wydajność w grach i bardzo duża moc wielowątkowa do pracy."
   },
   {
    "name": "Ryzen 9 9900X3D",
    "match": [
     "9900x3d"
    ],
-   "index": 93,
+   "index": 90,
    "socket": "AM5",
    "memory": "DDR5",
    "price_usd": 560,
    "price_pln": 2499,
-   "available": true
+   "available": true,
+   "notes_en": "12-core Zen 5 with 3D V-Cache, a mix of gaming and multithreaded performance.",
+   "notes_pl": "12-rdzeniowy Zen 5 z 3D V-Cache, połączenie wydajności w grach i w pracy wielowątkowej."
   },
   {
    "name": "Ryzen 7 7800X3D",
    "match": [
     "7800x3d"
    ],
-   "index": 89,
+   "index": 88,
    "socket": "AM5",
    "memory": "DDR5",
    "price_usd": 370,
    "price_pln": 1649,
-   "available": true
+   "available": true,
+   "notes_en": "8-core Zen 4 with 96 MB 3D V-Cache. Still a top gaming CPU, efficient (~120 W), AM5.",
+   "notes_pl": "8-rdzeniowy Zen 4 z 96 MB 3D V-Cache. Nadal czołowy procesor do gier, energooszczędny (~120 W), AM5."
   },
   {
    "name": "Ryzen 9 7950X3D",
    "match": [
     "7950x3d"
    ],
-   "index": 88,
+   "index": 87,
    "socket": "AM5",
    "memory": "DDR5",
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
+  },
+  {
+   "name": "Ryzen 5 7600X3D",
+   "match": [
+    "7600x3d"
+   ],
+   "index": 83,
+   "socket": "AM5",
+   "memory": "DDR5",
+   "price_usd": 300,
+   "price_pln": 1299,
+   "available": true,
+   "notes_en": "6-core Zen 4 with 3D V-Cache: X3D gaming performance at a lower price, AM5.",
+   "notes_pl": "6-rdzeniowy Zen 4 z 3D V-Cache: wydajność X3D w grach w niższej cenie, AM5."
   },
   {
    "name": "Ryzen 9 9950X",
    "match": [
     "9950x"
    ],
-   "index": 82,
+   "index": 79,
    "socket": "AM5",
    "memory": "DDR5",
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Ryzen 9 9900X",
    "match": [
     "9900x"
    ],
-   "index": 80,
+   "index": 76,
    "socket": "AM5",
    "memory": "DDR5",
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Ryzen 7 9700X",
    "match": [
     "9700x"
    ],
-   "index": 80,
+   "index": 76,
    "socket": "AM5",
    "memory": "DDR5",
    "price_usd": 300,
    "price_pln": 1299,
-   "available": true
+   "available": true,
+   "notes_en": "8-core Zen 5, efficient all-rounder on AM5.",
+   "notes_pl": "8-rdzeniowy Zen 5, energooszczędny i uniwersalny procesor na AM5."
   },
   {
    "name": "Ryzen 5 9600X",
    "match": [
     "9600x"
    ],
-   "index": 77,
+   "index": 75,
    "socket": "AM5",
    "memory": "DDR5",
    "price_usd": 200,
    "price_pln": 849,
-   "available": true
+   "available": true,
+   "notes_en": "6-core Zen 5, good budget gaming CPU on AM5.",
+   "notes_pl": "6-rdzeniowy Zen 5, dobry budżetowy procesor do gier na AM5."
   },
   {
    "name": "Ryzen 9 7950X",
    "match": [
     "7950x"
    ],
-   "index": 80,
+   "index": 73,
    "socket": "AM5",
    "memory": "DDR5",
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Ryzen 7 7700X",
@@ -1049,168 +1326,196 @@
     "7700x",
     "7700"
    ],
-   "index": 77,
+   "index": 73,
    "socket": "AM5",
    "memory": "DDR5",
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Ryzen 5 7600X",
    "match": [
     "7600x"
    ],
-   "index": 74,
+   "index": 69,
    "socket": "AM5",
    "memory": "DDR5",
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Ryzen 5 7600",
    "match": [
     "7600"
    ],
-   "index": 72,
+   "index": 67,
    "socket": "AM5",
    "memory": "DDR5",
    "price_usd": 175,
    "price_pln": 749,
-   "available": true
+   "available": true,
+   "notes_en": "6-core Zen 4, the cheapest sensible entry to AM5.",
+   "notes_pl": "6-rdzeniowy Zen 4, najtańsze sensowne wejście na platformę AM5."
   },
   {
    "name": "Ryzen 5 7500F",
    "match": [
     "7500f"
    ],
-   "index": 70,
+   "index": 65,
    "socket": "AM5",
    "memory": "DDR5",
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Ryzen 7 5800X3D",
    "match": [
     "5800x3d"
    ],
-   "index": 75,
+   "index": 70,
    "socket": "AM4",
    "memory": "DDR4",
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Ryzen 7 5700X3D",
    "match": [
     "5700x3d"
    ],
-   "index": 72,
+   "index": 67,
    "socket": "AM4",
    "memory": "DDR4",
    "price_usd": 210,
    "price_pln": 899,
-   "available": true
+   "available": true,
+   "notes_en": "8-core Zen 3 with 96 MB 3D V-Cache for the AM4 socket, the best drop-in gaming upgrade for older AM4 boards (BIOS update required).",
+   "notes_pl": "8-rdzeniowy Zen 3 z 96 MB 3D V-Cache na gniazdo AM4, najlepszy upgrade do gier dla starszych płyt AM4 (wymagana aktualizacja BIOS)."
   },
   {
    "name": "Ryzen 9 5950X",
    "match": [
     "5950x"
    ],
-   "index": 64,
+   "index": 60,
    "socket": "AM4",
    "memory": "DDR4",
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Ryzen 9 5900X",
    "match": [
     "5900x"
    ],
-   "index": 64,
+   "index": 60,
    "socket": "AM4",
    "memory": "DDR4",
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Ryzen 7 5800X",
    "match": [
     "5800x"
    ],
-   "index": 63,
+   "index": 59,
    "socket": "AM4",
    "memory": "DDR4",
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Ryzen 7 5700X",
    "match": [
     "5700x"
    ],
-   "index": 61,
+   "index": 57,
    "socket": "AM4",
    "memory": "DDR4",
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Ryzen 5 5600X",
    "match": [
     "5600x"
    ],
-   "index": 60,
+   "index": 56,
    "socket": "AM4",
    "memory": "DDR4",
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Ryzen 5 5600",
    "match": [
     "5600"
    ],
-   "index": 58,
+   "index": 54,
    "socket": "AM4",
    "memory": "DDR4",
    "price_usd": 95,
    "price_pln": 399,
-   "available": true
+   "available": true,
+   "notes_en": "6-core Zen 3 for AM4, a cheap upgrade for Ryzen 1000-3000 owners.",
+   "notes_pl": "6-rdzeniowy Zen 3 na AM4, tani upgrade dla posiadaczy Ryzenów 1000-3000."
   },
   {
    "name": "Ryzen 5 5500",
    "match": [
     "5500"
    ],
-   "index": 50,
+   "index": 47,
    "socket": "AM4",
    "memory": "DDR4",
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Ryzen 9 3900X",
    "match": [
     "3900x"
    ],
-   "index": 49,
+   "index": 46,
    "socket": "AM4",
    "memory": "DDR4",
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Ryzen 7 3700X",
@@ -1218,12 +1523,14 @@
     "3700x",
     "3800x"
    ],
-   "index": 48,
+   "index": 45,
    "socket": "AM4",
    "memory": "DDR4",
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Ryzen 5 3600",
@@ -1231,12 +1538,14 @@
     "3600x",
     "3600"
    ],
-   "index": 46,
+   "index": 43,
    "socket": "AM4",
    "memory": "DDR4",
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Ryzen 7 2700X",
@@ -1244,12 +1553,14 @@
     "2700x",
     "2700"
    ],
-   "index": 38,
+   "index": 36,
    "socket": "AM4",
    "memory": "DDR4",
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Ryzen 5 2600",
@@ -1257,12 +1568,14 @@
     "2600x",
     "2600"
    ],
-   "index": 36,
+   "index": 34,
    "socket": "AM4",
    "memory": "DDR4",
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Ryzen 5 1600",
@@ -1270,240 +1583,308 @@
     "1600x",
     "1600"
    ],
-   "index": 30,
+   "index": 28,
    "socket": "AM4",
    "memory": "DDR4",
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
+  },
+  {
+   "name": "Core Ultra 7 270K Plus",
+   "match": [
+    "ultra 7 270k plus"
+   ],
+   "index": 80,
+   "socket": "LGA1851",
+   "memory": "DDR5",
+   "price_usd": 330,
+   "price_pln": 1449,
+   "available": true,
+   "notes_en": "Arrow Lake Refresh with 8 P-cores and 16 E-cores on LGA1851: strong multithreading and good gaming performance.",
+   "notes_pl": "Arrow Lake Refresh z 8 rdzeniami P i 16 rdzeniami E na LGA1851: mocna wydajność wielowątkowa i dobra w grach."
+  },
+  {
+   "name": "Core Ultra 5 250K Plus",
+   "match": [
+    "ultra 5 250k plus"
+   ],
+   "index": 76,
+   "socket": "LGA1851",
+   "memory": "DDR5",
+   "price_usd": 220,
+   "price_pln": 999,
+   "available": true,
+   "notes_en": "Arrow Lake Refresh mid-range CPU on LGA1851.",
+   "notes_pl": "Procesor Arrow Lake Refresh ze średniej półki na LGA1851."
   },
   {
    "name": "Core Ultra 9 285K",
    "match": [
     "285k"
    ],
-   "index": 84,
+   "index": 74,
    "socket": "LGA1851",
    "memory": "DDR5",
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Core Ultra 7 265K",
    "match": [
     "265k"
    ],
-   "index": 82,
+   "index": 72,
    "socket": "LGA1851",
    "memory": "DDR5",
    "price_usd": 290,
    "price_pln": 1249,
-   "available": true
+   "available": true,
+   "notes_en": "Arrow Lake 20-core CPU on LGA1851, DDR5 only.",
+   "notes_pl": "20-rdzeniowy Arrow Lake na LGA1851, tylko DDR5."
   },
   {
    "name": "Core Ultra 5 245K",
    "match": [
     "245k"
    ],
-   "index": 76,
+   "index": 69,
    "socket": "LGA1851",
    "memory": "DDR5",
    "price_usd": 230,
    "price_pln": 999,
-   "available": true
+   "available": true,
+   "notes_en": "Arrow Lake 14-core CPU on LGA1851.",
+   "notes_pl": "14-rdzeniowy Arrow Lake na LGA1851."
   },
   {
    "name": "Core i9-14900K",
    "match": [
     "14900k"
    ],
-   "index": 88,
+   "index": 81,
    "socket": "LGA1700",
    "memory": "DDR4/DDR5",
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Core i7-14700K",
    "match": [
     "14700k"
    ],
-   "index": 85,
+   "index": 79,
    "socket": "LGA1700",
    "memory": "DDR4/DDR5",
    "price_usd": 330,
    "price_pln": 1449,
-   "available": true
+   "available": true,
+   "notes_en": "Raptor Lake Refresh 20-core CPU on LGA1700; works with DDR4 or DDR5 boards. Keep the BIOS updated (stability microcode).",
+   "notes_pl": "20-rdzeniowy Raptor Lake Refresh na LGA1700; działa z płytami DDR4 i DDR5. Aktualizuj BIOS (mikrokod poprawiający stabilność)."
   },
   {
    "name": "Core i5-14600K",
    "match": [
     "14600k"
    ],
-   "index": 80,
+   "index": 75,
    "socket": "LGA1700",
    "memory": "DDR4/DDR5",
    "price_usd": 210,
    "price_pln": 899,
-   "available": true
+   "available": true,
+   "notes_en": "Raptor Lake Refresh 14-core CPU on LGA1700, a popular gaming choice. Keep the BIOS updated.",
+   "notes_pl": "14-rdzeniowy Raptor Lake Refresh na LGA1700, popularny wybór do gier. Aktualizuj BIOS."
   },
   {
    "name": "Core i5-14400F",
    "match": [
     "14400"
    ],
-   "index": 67,
+   "index": 60,
    "socket": "LGA1700",
    "memory": "DDR4/DDR5",
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Core i9-13900K",
    "match": [
     "13900k"
    ],
-   "index": 86,
+   "index": 79,
    "socket": "LGA1700",
    "memory": "DDR4/DDR5",
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Core i7-13700K",
    "match": [
     "13700k"
    ],
-   "index": 82,
+   "index": 78,
    "socket": "LGA1700",
    "memory": "DDR4/DDR5",
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Core i5-13600K",
    "match": [
     "13600k"
    ],
-   "index": 78,
+   "index": 73,
    "socket": "LGA1700",
    "memory": "DDR4/DDR5",
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Core i5-13400F",
    "match": [
     "13400"
    ],
-   "index": 66,
+   "index": 58,
    "socket": "LGA1700",
    "memory": "DDR4/DDR5",
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Core i9-12900K",
    "match": [
     "12900k"
    ],
-   "index": 78,
+   "index": 70,
    "socket": "LGA1700",
    "memory": "DDR4/DDR5",
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Core i7-12700K",
    "match": [
     "12700k"
    ],
-   "index": 75,
+   "index": 68,
    "socket": "LGA1700",
    "memory": "DDR4/DDR5",
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Core i5-12600K",
    "match": [
     "12600k"
    ],
-   "index": 72,
+   "index": 63,
    "socket": "LGA1700",
    "memory": "DDR4/DDR5",
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Core i5-12400F",
    "match": [
     "12400"
    ],
-   "index": 64,
+   "index": 56,
    "socket": "LGA1700",
    "memory": "DDR4/DDR5",
    "price_usd": 100,
    "price_pln": 429,
-   "available": true
+   "available": true,
+   "notes_en": "6-core Alder Lake for LGA1700, budget option (no integrated graphics).",
+   "notes_pl": "6-rdzeniowy Alder Lake na LGA1700, opcja budżetowa (bez zintegrowanej grafiki)."
   },
   {
    "name": "Core i3-12100F",
    "match": [
     "12100"
    ],
-   "index": 55,
+   "index": 49,
    "socket": "LGA1700",
    "memory": "DDR4/DDR5",
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Core i9-11900K",
    "match": [
     "11900k"
    ],
-   "index": 63,
+   "index": 57,
    "socket": "LGA1200",
    "memory": "DDR4",
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Core i5-11400F",
    "match": [
     "11400"
    ],
-   "index": 54,
+   "index": 49,
    "socket": "LGA1200",
    "memory": "DDR4",
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Core i9-10900K",
    "match": [
     "10900k"
    ],
-   "index": 60,
+   "index": 54,
    "socket": "LGA1200",
    "memory": "DDR4",
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Core i7-10700K",
@@ -1511,60 +1892,70 @@
     "10700k",
     "10700"
    ],
-   "index": 57,
+   "index": 51,
    "socket": "LGA1200",
    "memory": "DDR4",
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Core i5-10600K",
    "match": [
     "10600k"
    ],
-   "index": 53,
+   "index": 48,
    "socket": "LGA1200",
    "memory": "DDR4",
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Core i5-10400F",
    "match": [
     "10400"
    ],
-   "index": 50,
+   "index": 45,
    "socket": "LGA1200",
    "memory": "DDR4",
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Core i9-9900K",
    "match": [
     "9900k"
    ],
-   "index": 55,
+   "index": 50,
    "socket": "LGA1151",
    "memory": "DDR4",
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Core i7-9700K",
    "match": [
     "9700k"
    ],
-   "index": 53,
+   "index": 48,
    "socket": "LGA1151",
    "memory": "DDR4",
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Core i7-8700K",
@@ -1572,24 +1963,28 @@
     "8700k",
     "8700"
    ],
-   "index": 50,
+   "index": 45,
    "socket": "LGA1151",
    "memory": "DDR4",
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Core i5-9600K",
    "match": [
     "9600k"
    ],
-   "index": 47,
+   "index": 42,
    "socket": "LGA1151",
    "memory": "DDR4",
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Core i5-8400",
@@ -1597,24 +1992,28 @@
     "8400",
     "9400"
    ],
-   "index": 42,
+   "index": 38,
    "socket": "LGA1151",
    "memory": "DDR4",
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Core i7-7700K",
    "match": [
     "7700k"
    ],
-   "index": 42,
+   "index": 38,
    "socket": "LGA1151",
    "memory": "DDR4",
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Core i7-6700K",
@@ -1622,12 +2021,14 @@
     "6700k",
     "6700"
    ],
-   "index": 38,
+   "index": 34,
    "socket": "LGA1151",
    "memory": "DDR4",
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   },
   {
    "name": "Core i7-4790K",
@@ -1635,12 +2036,14 @@
     "4790k",
     "4770k"
    ],
-   "index": 30,
+   "index": 27,
    "socket": "LGA1150",
    "memory": "DDR3",
    "price_usd": 0,
    "price_pln": 0,
-   "available": false
+   "available": false,
+   "notes_en": "",
+   "notes_pl": ""
   }
  ],
  "platforms": {
@@ -1648,19 +2051,22 @@
    "label": "AMD AM5 (B650 / B850)",
    "board_usd": 160,
    "board_pln": 699,
-   "memory": "DDR5"
+   "memory": "DDR5",
+   "chipset_query": "B650"
   },
   "LGA1851": {
    "label": "Intel LGA1851 (B860 / Z890)",
    "board_usd": 170,
    "board_pln": 749,
-   "memory": "DDR5"
+   "memory": "DDR5",
+   "chipset_query": "B860"
   },
   "LGA1700": {
    "label": "Intel LGA1700 (B760)",
    "board_usd": 130,
    "board_pln": 549,
-   "memory": "DDR5"
+   "memory": "DDR5",
+   "chipset_query": "B760"
   }
  },
  "memory_kits": {

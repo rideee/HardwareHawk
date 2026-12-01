@@ -172,7 +172,7 @@ class OverviewPage(QScrollArea):
             if gpu is primary:
                 a = self.analysis
                 known = "" if a.gpu_known else " *"
-                card.body.addWidget(PerfBar(tr("perf.gaming_index") + known, a.gpu_index / 130, f"{a.gpu_index:.0f}"))
+                card.body.addWidget(PerfBar(tr("perf.gaming_index") + known, a.gpu_index / 100, f"{a.gpu_index:.0f} / 100"))
             kv = KeyValueGrid()
             kv.add(tr("gpu.vendor"), gpu.vendor)
             kv.add(tr("gpu.vram"), fmt.mem_size(gpu.vram_bytes) if gpu.vram_bytes else "", accent=True)

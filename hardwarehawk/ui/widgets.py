@@ -466,3 +466,45 @@ def clear_layout(layout) -> None:
             widget.deleteLater()
         elif item.layout() is not None:
             clear_layout(item.layout())
+
+
+class CompareBars(QWidget):
+    """Pairs of horizontal bars: current part (muted) vs proposed part (accent) per row."""
+
+    ROW_HEIGHT = 50
+
+    def __init__(self, rows: list[tuple[str, float | None, float | None]], unit: str = "FPS") -> None:
+        super().__init__()
+        self.rows = rows
+        self.unit = unit
+        values = [v for _, a, b in rows for v in (a, b) if v]
+        self.scale = max(values) * 1.08 if values else 1.0
+        self.setMinimumHeight(len(rows) * self.ROW_HEIGHT + 4)
+        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+
+    def paintEvent(self, _event) -> None:  # noqa: N802
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        font = QFont(self.font())
+        label_width, value_width = 190, 86
+        bar_width = max(20, self.width() - label_width - value_width)
+        for index, (title, current, proposed) in enumerate(self.rows):
+            y = index * self.ROW_HEIGHT
+            font.setPixelSize(12)
+            font.setWeight(QFont.Weight.Normal)
+            painter.setFont(font)
+            painter.setPen(QColor(theme.TEXT))
+            painter.drawText(QRectF(0, y + 4, label_width - 10, 36), Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter | Qt.TextFlag.TextWordWrap, title)
+            for offset, value, color in ((6, current, theme.FAINT), (24, proposed, theme.ACCENT)):
+                painter.setPen(Qt.PenStyle.NoPen)
+                painter.setBrush(QColor(theme.SURFACE_3))
+                painter.drawRoundedRect(QRectF(label_width, y + offset, bar_width, 12), 6, 6)
+                if value:
+                    painter.setBrush(QColor(color))
+                    painter.drawRoundedRect(QRectF(label_width, y + offset, max(12, bar_width * value / self.scale), 12), 6, 6)
+                font.setPixelSize(12)
+                font.setWeight(QFont.Weight.Bold)
+                painter.setFont(font)
+                painter.setPen(QColor(color if value else theme.FAINT))
+                text = f"{value:.0f} {self.unit}" if value else "—"
+                painter.drawText(QRectF(label_width + bar_width, y + offset - 3, value_width, 18), Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter, text)
