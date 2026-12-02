@@ -287,11 +287,15 @@ def gpu_details(conn) -> list[dict]:
             "revision": revision,
             "driver_version": _clean(adapter.DriverVersion),
             "video_processor": _clean(adapter.VideoProcessor),
+            "pnp": pnp,
         })
     live = _safe(nvidia_smi_query, [])
     nvidia = [g for g in gpus if g["vendor"] == "NVIDIA"]
     for gpu, data in zip(nvidia, live, strict=False):
         gpu["nvidia"] = data
+    from . import gpu_probe
+
+    _safe(lambda: gpu_probe.enrich(gpus), None)
     return gpus
 
 

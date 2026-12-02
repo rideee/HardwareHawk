@@ -11,7 +11,9 @@ from ..hardware.models import SystemInfo
 from ..i18n import language, tr
 from ..ui import icons, theme
 from ..upgrade.advisor import Analysis, Suggestion
+from ..hardware import gpu_probe
 from ..hardware.cpuz import top_timings
+from ..upgrade import gpu_specs
 from ..upgrade.explain import explain
 
 CSS = f"""
@@ -176,11 +178,25 @@ def _details_html(info: SystemInfo, cpuz_reading: dict | None, hide_serials: boo
     ]) + "</div>")
 
     gpu_rows = []
+    specs = gpu_specs.load()
     for gpu in d.get("gpus", []):
         live = gpu.get("nvidia") or {}
+        probe = gpu.get("probe") or {}
+        spec = specs.match(gpu["name"], gpu.get("device_id", ""), probe.get("mem_type", "")) or {}
+        chip = spec.get("codename") or gpu_specs.chip_from_pci_name(specs.pci_name(gpu.get("device_id", "")))
+        architecture = probe.get("architecture") or spec.get("architecture", "")
+        memory = " · ".join(x for x in (
+            probe.get("mem_type") or spec.get("mem_type", ""), probe.get("mem_vendor", ""),
+            f"{probe.get('bus_width') or spec.get('bus_width')} bit" if probe.get("bus_width") or spec.get("bus_width") else "",
+        ) if x)
+        link = probe.get("pcie") or {}
         gpu_rows += [
             (gpu["name"], f"{gpu['device_id']} · {tr('details.gpu.board_vendor')}: {gpu['board_vendor']}"),
-            ("VBIOS", live.get("vbios_version") or ""),
+            (tr("details.gpu.chip"), f"{chip} ({architecture})" if chip and architecture else chip or architecture),
+            (tr("details.gpu.mem_type"), memory),
+            (tr("details.gpu.link"), f"PCIe {gpu_probe.PCIE_GEN.get(link.get('gen', 0), '?')} x{link['width']}" if link.get("width") else ""),
+            ("Resizable BAR", "" if probe.get("rebar") is None else tr("common.enabled") if probe["rebar"] else tr("common.disabled")),
+            ("VBIOS", live.get("vbios_version") or probe.get("vbios") or probe.get("bios") or ""),
             (tr("details.gpu.max_clock"), f"{live['clocks.max.gr']} MHz" if live.get("clocks.max.gr") else ""),
             (tr("details.gpu.power_limit"), f"{float(live['power.default_limit']):.0f} W" if live.get("power.default_limit") else ""),
         ]

@@ -38,7 +38,12 @@ with an estimated FPS gain and an approximate price.
   - processor codename, microarchitecture, process, CPUID, instruction sets, caches, live clock and per-thread load,
   - chipset, BIOS/UEFI, PCIe link of the graphics card,
   - memory channels, transfer rate, timings; every module's SPD data (part number, speed, voltage),
-  - GPU IDs, board maker, VBIOS and - for NVIDIA - live clocks, load, power, temperature and fan.
+  - GPU IDs, board maker, VBIOS and - for NVIDIA - live clocks, load, power, temperature and fan,
+  - graphics chip (code name, architecture, process, transistors, die size, launch, shaders / TMUs / ROPs,
+    reference clocks) and memory (type, **memory chip manufacturer**, bus width, bandwidth), the current
+    PCI Express link and **Resizable BAR** state - read from Windows and the graphics driver itself
+    (NVML / NVAPI, AMD ADL, Intel Level Zero, Vulkan), no extra tool and no administrator rights needed.
+    Resizable BAR switched off or a card running on fewer PCIe lanes shows up as a free fix in Potential upgrade.
   Overview tiles are clickable and open the matching tab. The Processor, Graphics and Memory tabs show your part
   among a few weaker and stronger models (with estimated FPS in your PC and prices).
 - **Exact memory data on request**: live timings, XMP/EXPO profiles and chipset data need a kernel driver.
@@ -125,6 +130,8 @@ public pages and builds `%APPDATA%\HardwareHawk\hardware_db.json`:
 | Tom's Hardware (both tables) | manufacturer's suggested prices (US MSRP) |
 | [NBP](https://api.nbp.pl) | USD/PLN exchange rate to convert MSRPs to PLN incl. VAT (Poland only) |
 | [x-kom](https://www.x-kom.pl), [Morele](https://www.morele.net), [Komputronik](https://www.komputronik.pl), [Ceneo](https://www.ceneo.pl) | current lowest prices in PLN and whether a part is still sold (Poland only) |
+| [Wikipedia](https://en.wikipedia.org/wiki/List_of_Nvidia_graphics_processing_units) lists of NVIDIA, AMD and Intel GPUs | reference specification of ~1000 graphics cards (chip, units, memory, process, clocks) - stored in `gpu_specs.json` |
+| [pci.ids](https://pci-ids.ucw.cz) | graphics chip name for every PCI device ID |
 
 The performance model's constants (FPS per index point, how FPS scales with resolution, the
 CPU limit) are fitted to the downloaded measurements on every build. Only parts that could be an
@@ -194,7 +201,12 @@ rozsądne pieniądze**, z szacowanym wzrostem FPS i orientacyjną ceną.
   - nazwa kodowa procesora, mikroarchitektura, proces, CPUID, zestawy instrukcji, cache, taktowanie i obciążenie wątków na żywo,
   - chipset, BIOS/UEFI, łącze PCIe karty graficznej,
   - kanały pamięci, prędkość transferu, timingi; dane SPD każdego modułu (numer części, prędkość, napięcie),
-  - identyfikatory GPU, producent karty, VBIOS oraz - dla NVIDII - zegary, obciążenie, pobór mocy, temperatura i wentylator na żywo.
+  - identyfikatory GPU, producent karty, VBIOS oraz - dla NVIDII - zegary, obciążenie, pobór mocy, temperatura i wentylator na żywo,
+  - układ graficzny (nazwa kodowa, architektura, proces, tranzystory, rozmiar, premiera, shadery / TMU / ROP,
+    taktowania referencyjne) i pamięć (typ, **producent kości**, szyna, przepustowość), bieżące łącze PCI Express
+    i stan **Resizable BAR** - odczytywane z Windows i samego sterownika karty (NVML / NVAPI, AMD ADL,
+    Intel Level Zero, Vulkan), bez dodatkowych programów i bez uprawnień administratora.
+    Wyłączony Resizable BAR albo karta pracująca na mniejszej liczbie linii PCIe pojawia się jako darmowa poprawka w Potencjalnym upgradzie.
   Kafelki w Przeglądzie są klikalne i otwierają odpowiednią zakładkę. Zakładki Procesor, Grafika i Pamięć pokazują
   Twoją część na tle kilku słabszych i mocniejszych modeli (z szacowanym FPS w Twoim komputerze i cenami).
 - **Dokładne dane pamięci na żądanie**: bieżące timingi, profile XMP/EXPO i dane chipsetu wymagają sterownika jądra.
@@ -282,6 +294,8 @@ odczytuje te publiczne strony i buduje plik `%APPDATA%\HardwareHawk\hardware_db.
 | Tom's Hardware (obie tabele) | ceny sugerowane przez producentów (MSRP w USA) |
 | [NBP](https://api.nbp.pl) | kurs USD/PLN do przeliczenia MSRP na złotówki z VAT (tylko Polska) |
 | [x-kom](https://www.x-kom.pl), [Morele](https://www.morele.net), [Komputronik](https://www.komputronik.pl), [Ceneo](https://www.ceneo.pl) | aktualne najniższe ceny w PLN i informacja, czy część jest w sprzedaży (tylko Polska) |
+| [Wikipedia](https://en.wikipedia.org/wiki/List_of_Nvidia_graphics_processing_units) - listy GPU NVIDIA, AMD i Intel | specyfikacja referencyjna ok. 1000 kart graficznych (układ, jednostki, pamięć, proces, taktowania) - zapisywana w `gpu_specs.json` |
+| [pci.ids](https://pci-ids.ucw.cz) | nazwa układu graficznego dla każdego identyfikatora PCI |
 
 Stałe modelu wydajności (FPS na punkt indeksu, skalowanie z rozdzielczością, limit procesora)
 są przy każdym budowaniu dopasowywane do pobranych pomiarów. Wyceniane są tylko części, które

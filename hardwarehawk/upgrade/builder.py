@@ -29,7 +29,7 @@ from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from typing import Callable
 
-from . import sources
+from . import gpu_specs, sources
 from .database import SCHEMA_VERSION, HardwareDatabase, _find, cpu_key, gpu_key, key_matches, normalize, vram_from_name
 
 log = logging.getLogger(__name__)
@@ -129,6 +129,8 @@ class DatabaseBuilder:
         pm_cpus = self._download("PassMark - CPU single-thread benchmarks", sources.PASSMARK_CPU_URL, sources.parse_passmark_cpus, 0.24)
         if not th_gpus and not th_cpus:
             raise BuildError("benchmark sources unreachable")
+        # GPU specifications (chip, units, memory) live in their own file - see gpu_specs.py.
+        gpu_specs.build(self._step, (0.25, 0.29), self.source_log)
 
         gpus, gpu_model = self._merge_gpus(th_gpus, pm_gpus)
         cpus, cpu_k = self._merge_cpus(th_cpus, pm_cpus, gpu_model)

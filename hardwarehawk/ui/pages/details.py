@@ -7,14 +7,17 @@ come from an optional CPU-Z reading that the user starts explicitly (UAC prompt)
 
 from __future__ import annotations
 
+import re
+
 import psutil
 from PySide6.QtCore import QProcess, Qt, QTimer, Signal
 from PySide6.QtWidgets import QFrame, QGridLayout, QHBoxLayout, QPushButton, QScrollArea, QVBoxLayout, QWidget
 
 from ... import formatting as fmt
-from ...hardware import cpuz
+from ...hardware import cpuz, gpu_probe
 from ...hardware.details import CpuClockMonitor, nvidia_smi_path
 from ...hardware.models import SystemInfo
+from ...upgrade import gpu_specs
 from ...upgrade import ladder as ladders
 from ...upgrade.advisor import Analysis
 from ...upgrade.database import HardwareDatabase
@@ -536,6 +539,81 @@ class SpdPage(DetailPage):
 # ---------------------------------------------------------------------------
 # Graphics
 # ---------------------------------------------------------------------------
+def _colored(text: str, color: str) -> str:
+    return f"<span style='color:{color}'>{text}</span>"
+
+
+def gpu_spec_cards(gpu: dict, vram_bytes: int = 0) -> list[Card]:
+    """'Graphics chip' and 'Memory and bus' cards: live driver data first, reference specs second."""
+    probe = gpu.get("probe") or {}
+    specs = gpu_specs.load()
+    vram_bytes = probe.get("vram_bytes") or vram_bytes
+    spec = specs.match(gpu["name"], gpu.get("device_id", ""), probe.get("mem_type", ""), vram_bytes / 2 ** 30 if vram_bytes else None) or {}
+    chip = spec.get("codename") or gpu_specs.chip_from_pci_name(specs.pci_name(gpu.get("device_id", "")))
+    cards: list[Card] = []
+
+    chip_kv = KeyValueGrid()
+    chip_kv.add(tr("details.gpu.chip"), chip, True, tip=tr("tip.gpu_chip"))
+    chip_kv.add(tr("details.gpu.architecture"), probe.get("architecture") or spec.get("architecture"))
+    chip_kv.add(tr("details.gpu.process"), spec.get("process"), tip=tr("tip.gpu_process"))
+    if spec.get("transistors_b"):
+        chip_kv.add(tr("details.gpu.transistors"), tr("details.gpu.transistors_value", value=f"{spec['transistors_b']:g}"))
+    if spec.get("die_mm2"):
+        chip_kv.add(tr("details.gpu.die"), f"{spec['die_mm2']:g} mm²")
+    chip_kv.add(tr("details.gpu.launch"), fmt.month_year(spec.get("launch", "")))
+    shaders = probe.get("shaders") or spec.get("shaders")
+    if shaders:
+        name = tr("details.gpu.shaders_nv") if gpu.get("vendor") == "NVIDIA" else tr("details.gpu.shaders")
+        chip_kv.add(name, f"{shaders:,}".replace(",", " "), tip=tr("tip.gpu_shaders"))
+    if spec.get("compute_units"):
+        chip_kv.add(tr("details.gpu.compute_units"), spec["compute_units"])
+    if spec.get("xe_cores"):
+        chip_kv.add(tr("details.gpu.xe_cores"), spec["xe_cores"])
+    chip_kv.add("TMU", spec.get("tmus"), tip=tr("tip.gpu_tmu"))
+    chip_kv.add("ROP", spec.get("rops"), tip=tr("tip.gpu_rop"))
+    if spec.get("base_mhz"):
+        boost = f" / {spec['boost_mhz']}" if spec.get("boost_mhz") else ""
+        chip_kv.add(tr("details.gpu.ref_clock"), f"{spec['base_mhz']}{boost} MHz", tip=tr("tip.gpu_ref_clock"))
+    if spec.get("tdp_w"):
+        chip_kv.add(tr("details.gpu.tdp"), f"{spec['tdp_w']} W", tip=tr("tip.gpu_tdp"))
+    if chip_kv._row:
+        card = Card(tr("details.gpu.chip_card"), "gpu")
+        card.body.addWidget(chip_kv)
+        if spec:
+            card.body.addWidget(label(tr("details.gpu.spec_source", model=spec["model"]), "faint", wrap=True))
+        cards.append(card)
+
+    mem_kv = KeyValueGrid()
+    mem_kv.add(tr("details.gpu.mem_type"), probe.get("mem_type") or spec.get("mem_type"), True, tip=tr("tip.gpu_mem_type"))
+    mem_kv.add(tr("details.gpu.mem_vendor"), probe.get("mem_vendor"), tip=tr("tip.gpu_mem_vendor"))
+    width = probe.get("bus_width") or spec.get("bus_width")
+    mem_kv.add(tr("details.gpu.bus_width"), f"{width} bit" if width else "", tip=tr("tip.gpu_bus_width"))
+    if spec.get("bandwidth_gbs"):
+        mem_kv.add(tr("details.gpu.bandwidth"), f"{spec['bandwidth_gbs']:g} GB/s", tip=tr("tip.gpu_bandwidth"))
+    link = probe.get("pcie") or {}
+    if link.get("width"):
+        gen = gpu_probe.PCIE_GEN.get(link.get("gen", 0), "?")
+        text = f"PCIe {gen} x{link['width']}"
+        if link.get("max_width"):
+            text += " " + tr("details.gpu.link_max", value=f"PCIe {gpu_probe.PCIE_GEN.get(link.get('max_gen', 0), '?')} x{link['max_width']}")
+        if link["width"] < link.get("max_width", 0):
+            text = _colored(text, theme.WARN)
+        mem_kv.add(tr("details.gpu.link"), text, tip=tr("tip.gpu_link"))
+    interface = re.sub(r"PCIe\s*(\d)(?:\.0)?\s*x?\s*(\d+)", r"PCIe \1.0 x\2", spec.get("bus_interface", ""))
+    mem_kv.add(tr("details.gpu.card_interface"), interface, tip=tr("tip.gpu_card_interface"))
+    if probe.get("rebar") is not None:
+        state = _colored(tr("common.enabled"), theme.ACCENT) if probe["rebar"] else _colored(tr("common.disabled"), theme.WARN)
+        mem_kv.add("Resizable BAR", state, tip=tr("tip.gpu_rebar"))
+    mem_kv.add("Vulkan", probe.get("api"), tip=tr("tip.gpu_vulkan"))
+    if mem_kv._row:
+        card = Card(tr("details.gpu.memory_card"), "ram")
+        card.body.addWidget(mem_kv)
+        if link.get("gen") and link.get("max_gen") and link["gen"] < link["max_gen"]:
+            card.body.addWidget(label(tr("details.gpu.link_idle"), "faint", wrap=True))
+        cards.append(card)
+    return cards
+
+
 class GpuPage(DetailPage):
     def __init__(self, info: SystemInfo, analysis: Analysis | None = None, db: HardwareDatabase | None = None) -> None:
         super().__init__(tr("details.gpu.title"), tr("details.gpu.intro"), "gpu")
@@ -560,7 +638,8 @@ class GpuPage(DetailPage):
             kv.add(tr("gpu.vram"), fmt.mem_size(basic.vram_bytes) if basic and basic.vram_bytes else "", True)
             kv.add(tr("gpu.driver"), gpu["driver_version"])
             nvidia = gpu.get("nvidia") or {}
-            kv.add("VBIOS", nvidia.get("vbios_version"), tip=tr("tip.vbios"))
+            probe = gpu.get("probe") or {}
+            kv.add("VBIOS", nvidia.get("vbios_version") or probe.get("vbios") or probe.get("bios"), tip=tr("tip.vbios"))
             if nvidia.get("clocks.max.gr"):
                 kv.add(tr("details.gpu.max_clock"), f"{nvidia['clocks.max.gr']} MHz", tip=tr("tip.gpu_max_clock"))
                 kv.add(tr("details.gpu.max_mem_clock"), f"{nvidia['clocks.max.mem']} MHz", tip=tr("tip.gpu_mem_clock"))
@@ -568,6 +647,8 @@ class GpuPage(DetailPage):
                 kv.add(tr("details.gpu.power_limit"), f"{float(nvidia['power.default_limit']):.0f} W (max {float(nvidia['power.max_limit'] or 0):.0f} W)", tip=tr("tip.power_limit"))
             card.body.addWidget(kv)
             self.grid.add(card)
+            for extra in gpu_spec_cards(gpu, basic.vram_bytes if basic else 0):
+                self.grid.add(extra)
 
             if nvidia:
                 live = Card(tr("details.gpu.live"), "chart")

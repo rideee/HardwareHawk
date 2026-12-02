@@ -1,5 +1,7 @@
 """Human friendly number formatting shared by the UI and the report."""
 
+import re
+
 from . import i18n
 
 GIB = 1024 ** 3
@@ -49,6 +51,22 @@ def mhz(value: int) -> str:
 
 def resolution(width: int, height: int) -> str:
     return f"{width}×{height}"
+
+
+_MONTHS_EN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+_MONTHS_PL = ["styczeń", "luty", "marzec", "kwiecień", "maj", "czerwiec", "lipiec", "sierpień", "wrzesień", "październik", "listopad", "grudzień"]
+
+
+def month_year(text: str) -> str:
+    """'April 13, 2023' / 'Sep 6, 2023' -> 'kwiecień 2023' (PL) or 'April 2023'; 'Q2 2022' stays as it is."""
+    year = re.search(r"\b(19|20)\d{2}\b", text or "")
+    month = next((i for i, name in enumerate(_MONTHS_EN) if re.search(rf"\b{name[:3]}", text or "", re.I)), None)
+    if not year:
+        return text or ""
+    if month is None:
+        return text.strip()
+    months = _MONTHS_PL if i18n.language() == "pl" else _MONTHS_EN
+    return f"{months[month]} {year.group()}"
 
 
 def yes_no(value: bool) -> str:

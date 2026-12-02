@@ -322,7 +322,7 @@ class UpgradeAdvisor:
         by_res = [(r.label, r.width, r.height, r.fps) for r in rows]
 
         suggestions: list[Suggestion] = []
-        for builder in (self._gpu, self._cpu, self._ram, self._storage, self._display, self._driver):
+        for builder in (self._gpu, self._gpu_config, self._cpu, self._ram, self._storage, self._display, self._driver):
             suggestions.extend(builder(bottleneck))
         combo = self._combo(suggestions)
         if combo:
@@ -748,6 +748,37 @@ class UpgradeAdvisor:
         )
 
     # -- Drivers ----------------------------------------------------------------
+    def _gpu_config(self, bottleneck: str) -> list[Suggestion]:
+        """Free fixes found by the driver probe: Resizable BAR off, card running on fewer PCIe lanes."""
+        gpu = self.info.primary_gpu
+        details = next((g for g in self.info.details.get("gpus", []) if g.get("name") == gpu.name), None)
+        probe = (details or {}).get("probe") or {}
+        if gpu.integrated or not probe:
+            return []  # also skips simulated cards - the probe describes the real one only
+        results: list[Suggestion] = []
+        if probe.get("rebar") is False:
+            arc = gpu.vendor.lower().startswith("intel") or "arc" in gpu.name.lower()
+            results.append(
+                Suggestion(
+                    "gpu_rebar", "gpu", "fix", tr("sg.gpu.rebar.title"),
+                    tr("sg.gpu.rebar.body_arc" if arc else "sg.gpu.rebar.body"),
+                    current=tr("common.disabled"), proposed=tr("common.enabled"),
+                    gain_text=tr("sg.gpu.rebar.gain_arc" if arc else "sg.gpu.rebar.gain"),
+                    how_to=tr("sg.gpu.rebar.how"), benchmark_query="enable Resizable BAR Above 4G decoding BIOS",
+                )
+            )
+        link = probe.get("pcie") or {}
+        if link.get("width") and link.get("max_width") and link["width"] < link["max_width"]:
+            results.append(
+                Suggestion(
+                    "gpu_lanes", "gpu", "fix", tr("sg.gpu.lanes.title"),
+                    tr("sg.gpu.lanes.body", width=link["width"], max=link["max_width"]),
+                    current=f"x{link['width']}", proposed=f"x{link['max_width']}", gain_text=tr("sg.gpu.lanes.gain"),
+                    how_to=tr("sg.gpu.lanes.how"),
+                )
+            )
+        return results
+
     def _driver(self, bottleneck: str) -> list[Suggestion]:
         gpu = self.info.primary_gpu
         try:
