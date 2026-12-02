@@ -396,14 +396,14 @@ class MainWindow(QMainWindow):
             page.deleteLater()
         overview = OverviewPage(self.info, analysis, hide_name, navigate=self.show_page)
         state = self.cpuz_state()
-        cpu_page = CpuPage(self.info, state)
+        cpu_page = CpuPage(self.info, state, analysis, self.db)
         board_page = BoardPage(self.info, state)
-        memory_page = MemoryPage(self.info, state)
+        memory_page = MemoryPage(self.info, state, self.db, currency)
         spd_page = SpdPage(self.info, state, hide_serials=hide_name)
         for page in (memory_page, spd_page):
             page.read_requested.connect(self.read_cpuz)
             page.update_requested.connect(lambda: self.update_cpuz())
-        gpu_page = GpuPage(self.info)
+        gpu_page = GpuPage(self.info, analysis, self.db)
         market_mismatch = self.db.origin == "web" and (currency == "PLN") != (self.db.data.get("market", "PL") == "PL")
         if self.sim_config is None:
             self.sim_config = simulation.default_config(self.info, self.db)

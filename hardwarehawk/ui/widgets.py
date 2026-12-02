@@ -450,37 +450,71 @@ class Sparkline(QWidget):
 
 
 class ResponsiveGrid(QWidget):
-    """Lays child cards out in as many columns as fit (min column width)."""
+    """Masonry layout: as many columns as fit, every card goes to the currently shortest column.
 
-    def __init__(self, min_column_width: int = 400, spacing: int = 18) -> None:
+    Columns are independent, so a short card is not followed by an empty gap the height of
+    its tallest neighbour (which a plain grid row would create).
+    """
+
+    def __init__(self, min_column_width: int = 400, spacing: int = 18, max_columns: int = 3) -> None:
         super().__init__()
         self.min_width = min_column_width
+        self.max_columns = max_columns
+        self.spacing = spacing
         self.items: list[QWidget] = []
-        self.grid = QGridLayout(self)
-        self.grid.setContentsMargins(0, 0, 0, 0)
-        self.grid.setSpacing(spacing)
-        self._columns = 0
+        self.row = QHBoxLayout(self)
+        self.row.setContentsMargins(0, 0, 0, 0)
+        self.row.setSpacing(spacing)
+        self.columns: list[QVBoxLayout] = []
+        self._layout_width = -1
+        self._timer = QTimer(self)
+        self._timer.setSingleShot(True)
+        self._timer.timeout.connect(lambda: self._relayout(force=True))
 
     def add(self, widget: QWidget) -> None:
         self.items.append(widget)
         self._relayout(force=True)
 
+    def showEvent(self, event) -> None:  # noqa: N802
+        super().showEvent(event)
+        self._timer.start(0)  # real widths are known only once shown
+
     def resizeEvent(self, event) -> None:  # noqa: N802
         super().resizeEvent(event)
-        self._relayout()
+        if abs(self.width() - self._layout_width) > 40:
+            self._timer.start(60)
+
+    def _column_count(self) -> int:
+        width = self.width() if self.width() > 0 else 900
+        return max(1, min(self.max_columns, width // self.min_width, len(self.items) or 1))
 
     def _relayout(self, force: bool = False) -> None:
-        columns = max(1, min(3, self.width() // self.min_width)) if self.width() > 0 else 2
-        if columns == self._columns and not force:
+        count = self._column_count()
+        if not force and count == len(self.columns):
             return
-        self._columns = columns
+        for column in self.columns:
+            while column.count():
+                column.takeAt(0)
+            self.row.removeItem(column)
+            column.deleteLater()
+        self.columns = []
+        for _ in range(count):
+            column = QVBoxLayout()
+            column.setSpacing(self.spacing)
+            column.setContentsMargins(0, 0, 0, 0)
+            self.row.addLayout(column, 1)
+            self.columns.append(column)
+        width = self.width() if self.width() > 0 else 900
+        column_width = max(200, (width - self.spacing * (count - 1)) // count)
+        heights = [0] * count
         for widget in self.items:
-            self.grid.removeWidget(widget)
-        # Distribute cards column-major-ish: fill rows left to right.
-        for index, widget in enumerate(self.items):
-            self.grid.addWidget(widget, index // columns, index % columns, Qt.AlignmentFlag.AlignTop)
-        for column in range(3):
-            self.grid.setColumnStretch(column, 1 if column < columns else 0)
+            target = heights.index(min(heights))
+            self.columns[target].addWidget(widget)
+            height = widget.heightForWidth(column_width) if widget.hasHeightForWidth() else -1
+            heights[target] += (height if height > 0 else widget.sizeHint().height()) + self.spacing
+        for column in self.columns:
+            column.addStretch(1)
+        self._layout_width = self.width()
 
 
 def clear_layout(layout) -> None:

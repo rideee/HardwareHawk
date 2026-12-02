@@ -15,6 +15,9 @@ from ... import formatting as fmt
 from ...hardware import cpuz
 from ...hardware.details import CpuClockMonitor, nvidia_smi_path
 from ...hardware.models import SystemInfo
+from ...upgrade import ladder as ladders
+from ...upgrade.advisor import Analysis
+from ...upgrade.database import HardwareDatabase
 from ...i18n import tr
 from .. import icons, theme
 from ..widgets import Card, Chip, KeyValueGrid, PerfBar, ResponsiveGrid, label
@@ -23,8 +26,9 @@ from ..widgets import Card, Chip, KeyValueGrid, PerfBar, ResponsiveGrid, label
 class DetailPage(QScrollArea):
     """Scrollable page with a title, an explanation card and a responsive card grid."""
 
-    def __init__(self, title: str, intro: str, icon_name: str) -> None:
+    def __init__(self, title: str, intro: str, icon_name: str, max_columns: int = 3) -> None:
         super().__init__()
+        self.after_grid: list[QWidget] = []
         self.setWidgetResizable(True)
         self.setFrameShape(QFrame.Shape.NoFrame)
         content = QWidget()
@@ -49,13 +53,63 @@ class DetailPage(QScrollArea):
         row.addLayout(texts, 1)
         self.layout_.addWidget(about)
 
-        self.grid = ResponsiveGrid(min_column_width=440)
+        self.grid = ResponsiveGrid(min_column_width=440, max_columns=max_columns)
         self.content = content
 
     def finish(self) -> None:
         self.layout_.addWidget(self.grid)
+        for widget in self.after_grid:
+            self.layout_.addWidget(widget)
         self.layout_.addStretch(1)
         self.setWidget(self.content)
+
+
+class LadderCard(Card):
+    """The user's part among weaker and stronger models (strongest at the top)."""
+
+    def __init__(self, title: str, hint: str, rows: list, currency: str, memory: bool = False) -> None:
+        super().__init__(title, "chart")
+        self.body.addWidget(label(hint, "faint", wrap=True))
+        grid = QGridLayout()
+        grid.setHorizontalSpacing(18)
+        grid.setVerticalSpacing(6)
+        if memory:
+            headers = [tr("ladder.config"), tr("ladder.bandwidth"), tr("ladder.latency"), tr("ladder.vs_yours"), tr("ladder.price_32")]
+        else:
+            headers = [tr("ladder.model"), tr("ladder.score"), tr("ladder.fps"), tr("ladder.vs_yours"), tr("opt.price")]
+        for column, text in enumerate(headers):
+            grid.addWidget(label(text.upper(), "cardTitle"), 0, column)
+        top_score = max((r.score for r in rows), default=1) or 1
+        for index, r in enumerate(rows, start=1):
+            colour = theme.ACCENT if r.current else theme.TEXT
+            name = f"<b style='color:{colour}'>{r.name}</b>"
+            tags = []
+            if r.current:
+                tags.append(f"<span style='color:{theme.ACCENT}'>● {tr('ladder.yours')}</span>")
+            if r.note:
+                tags.append(f"<span style='color:{theme.FAINT}'>{r.note}</span>")
+            if r.compatible and not r.current:
+                tags.append(f"<span style='color:{theme.ACCENT_2}'>{tr('ladder.fits')}</span>")
+            if r.new_platform:
+                tags.append(f"<span style='color:{theme.WARN}'>{tr('ladder.new_platform')}</span>")
+            grid.addWidget(label(name + ("<br>" + " · ".join(tags) if tags else ""), wrap=True), index, 0)
+            if memory:
+                grid.addWidget(label(f"{r.bandwidth:.1f} GB/s"), index, 1)
+                grid.addWidget(label(f"{r.latency:.1f} ns"), index, 2)
+            else:
+                bar = PerfBar("", r.score / max(top_score, 100), f"{r.score:.0f}", theme.ACCENT if r.current else None, height=6)
+                bar.setMinimumWidth(140)
+                grid.addWidget(bar, index, 1)
+                grid.addWidget(label(f"~{r.fps:.0f}" if r.fps else "—"), index, 2)
+            if r.current:
+                diff = label("—", "faint")
+            else:
+                diff = label(fmt.percent(r.diff) if r.diff is not None else "—")
+                diff.setStyleSheet(f"color:{theme.ACCENT if (r.diff or 0) > 0.005 else theme.DANGER if (r.diff or 0) < -0.005 else theme.MUTED}; font-weight:600;")
+            grid.addWidget(diff, index, 3)
+            grid.addWidget(label(fmt.money(r.price, currency) if r.price else ("—" if r.current else tr("ladder.not_sold") if not r.available else "—"), "faint" if not r.price else "kvValue"), index, 4)
+        grid.setColumnStretch(0, 1)
+        self.body.addLayout(grid)
 
 
 def _yes(value: bool) -> str:
@@ -131,8 +185,14 @@ class CpuzPanel(QFrame):
 # Processor
 # ---------------------------------------------------------------------------
 class CpuPage(DetailPage):
-    def __init__(self, info: SystemInfo, cpuz_state: dict) -> None:
+    def __init__(self, info: SystemInfo, cpuz_state: dict, analysis: Analysis | None = None, db: HardwareDatabase | None = None) -> None:
         super().__init__(tr("details.cpu.title"), tr("details.cpu.intro"), "cpu")
+        if analysis and db:
+            hint = tr("ladder.cpu_hint", res=fmt.resolution(analysis.width, analysis.height), gpu=analysis.gpu_name)
+            if analysis.bottleneck == "gpu":
+                hint += " " + tr("ladder.cpu_gpu_bound")
+            self.after_grid.append(LadderCard(tr("ladder.cpu_title"), hint,
+                                              ladders.cpu_ladder(analysis, db), analysis.currency))
         d = info.details.get("cpu", {})
 
         main = Card(tr("details.cpu.processor"), "cpu")
@@ -186,12 +246,14 @@ class CpuPage(DetailPage):
 
         instr = Card(tr("details.cpu.instructions"), "spd")
         instr.body.addWidget(label(tr("details.cpu.instructions_note"), "faint", wrap=True))
-        chips = ResponsiveGrid(min_column_width=90, spacing=6)
-        for flag in d.get("instructions", []):
+        chips = QGridLayout()  # an even grid: small chips look jumbled in the masonry layout
+        chips.setHorizontalSpacing(6)
+        chips.setVerticalSpacing(6)
+        for position, flag in enumerate(d.get("instructions", [])):
             chip = Chip(flag)
             chip.setToolTip(tr(f"flag.{flag}") if tr(f"flag.{flag}") != f"flag.{flag}" else flag)
-            chips.add(chip)
-        instr.body.addWidget(chips)
+            chips.addWidget(chip, position // 6, position % 6, Qt.AlignmentFlag.AlignLeft)
+        instr.body.addLayout(chips)
         self.grid.add(instr)
 
         cache = Card(tr("details.cpu.cache"), "ram")
@@ -293,8 +355,11 @@ class MemoryPage(DetailPage):
     read_requested = Signal()
     update_requested = Signal()
 
-    def __init__(self, info: SystemInfo, cpuz_state: dict) -> None:
+    def __init__(self, info: SystemInfo, cpuz_state: dict, db: HardwareDatabase | None = None, currency: str = "PLN") -> None:
         super().__init__(tr("details.memory.title"), tr("details.memory.intro"), "memory")
+        if db:
+            self.after_grid.append(LadderCard(tr("ladder.ram_title"), tr("ladder.ram_hint"),
+                                              ladders.ram_ladder(info, cpuz_state.get("reading"), db, currency), currency, memory=True))
         panel = CpuzPanel(cpuz_state)
         panel.read_requested.connect(self.read_requested.emit)
         panel.update_requested.connect(self.update_requested.emit)
@@ -349,7 +414,7 @@ class SpdPage(DetailPage):
     update_requested = Signal()
 
     def __init__(self, info: SystemInfo, cpuz_state: dict, hide_serials: bool) -> None:
-        super().__init__(tr("details.spd.title"), tr("details.spd.intro"), "spd")
+        super().__init__(tr("details.spd.title"), tr("details.spd.intro"), "spd", max_columns=2)
         panel = CpuzPanel(cpuz_state)
         panel.read_requested.connect(self.read_requested.emit)
         panel.update_requested.connect(self.update_requested.emit)
@@ -399,8 +464,14 @@ class SpdPage(DetailPage):
 # Graphics
 # ---------------------------------------------------------------------------
 class GpuPage(DetailPage):
-    def __init__(self, info: SystemInfo) -> None:
+    def __init__(self, info: SystemInfo, analysis: Analysis | None = None, db: HardwareDatabase | None = None) -> None:
         super().__init__(tr("details.gpu.title"), tr("details.gpu.intro"), "gpu")
+        if analysis and db:
+            hint = tr("ladder.gpu_hint", res=fmt.resolution(analysis.width, analysis.height), cpu=analysis.cpu_name)
+            if analysis.bottleneck == "cpu":
+                hint += " " + tr("ladder.gpu_cpu_bound")
+            self.after_grid.append(LadderCard(tr("ladder.gpu_title"), hint,
+                                              ladders.gpu_ladder(analysis, db), analysis.currency))
         self.live_cards: dict[int, dict] = {}
         for index, gpu in enumerate(info.details.get("gpus", [])):
             basic = next((g for g in info.gpus if g.name == gpu["name"]), None)

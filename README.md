@@ -39,7 +39,8 @@ with an estimated FPS gain and an approximate price.
   - chipset, BIOS/UEFI, PCIe link of the graphics card,
   - memory channels, transfer rate, timings; every module's SPD data (part number, speed, voltage),
   - GPU IDs, board maker, VBIOS and - for NVIDIA - live clocks, load, power, temperature and fan.
-  Overview tiles are clickable and open the matching tab.
+  Overview tiles are clickable and open the matching tab. The Processor, Graphics and Memory tabs show your part
+  among a few weaker and stronger models (with estimated FPS in your PC and prices).
 - **Exact memory data on request**: live timings, XMP/EXPO profiles and chipset data need a kernel driver.
   HardwareHawk never runs as administrator - only when you press *Read exact data* it starts
   [CPU-Z](https://www.cpuid.com/softwares/cpu-z.html) (free, by CPUID) with a UAC prompt. If CPU-Z is
@@ -190,7 +191,8 @@ rozsądne pieniądze**, z szacowanym wzrostem FPS i orientacyjną ceną.
   - chipset, BIOS/UEFI, łącze PCIe karty graficznej,
   - kanały pamięci, prędkość transferu, timingi; dane SPD każdego modułu (numer części, prędkość, napięcie),
   - identyfikatory GPU, producent karty, VBIOS oraz - dla NVIDII - zegary, obciążenie, pobór mocy, temperatura i wentylator na żywo.
-  Kafelki w Przeglądzie są klikalne i otwierają odpowiednią zakładkę.
+  Kafelki w Przeglądzie są klikalne i otwierają odpowiednią zakładkę. Zakładki Procesor, Grafika i Pamięć pokazują
+  Twoją część na tle kilku słabszych i mocniejszych modeli (z szacowanym FPS w Twoim komputerze i cenami).
 - **Dokładne dane pamięci na żądanie**: bieżące timingi, profile XMP/EXPO i dane chipsetu wymagają sterownika jądra.
   HardwareHawk nigdy nie działa jako administrator - dopiero po kliknięciu *Odczytaj dokładne dane* uruchamia
   [CPU-Z](https://www.cpuid.com/softwares/cpu-z.html) (darmowy, firmy CPUID) z oknem UAC. Jeśli CPU-Z nie ma,
