@@ -32,6 +32,7 @@ from ..upgrade.builder import build_database
 from ..upgrade.database import HardwareDatabase
 from . import icons, theme
 from .pages.details import BoardPage, CpuPage, GpuPage, MemoryPage, SpdPage
+from .pages.disks import DiskAnalyzerPage, DiskScanController
 from .pages.overview import OverviewPage
 from .pages.report import ReportPage
 from .pages.settings_page import SettingsPage
@@ -51,11 +52,13 @@ NAV_ITEMS = [
     ("memory", "nav.memory"),
     ("spd", "nav.spd"),
     ("gpu", "nav.gpu"),
+    ("disks", "nav.disks"),
     ("report", "nav.report"),
     ("settings", "nav.settings"),
 ]
-DETAIL_GROUP_START = "cpu"  # a small "Components" heading is shown above this item
-DETAIL_GROUP_END = "report"  # first item after the group (extra spacing above it)
+# Small group headings shown above these items (with spacing), and items preceded by extra spacing.
+NAV_GROUPS = {"cpu": "nav.group_details", "disks": "nav.group_tools"}
+NAV_SPACE_BEFORE = {"settings"}
 DB_WARN_DAYS = 7  # yellow: worth refreshing
 DB_OLD_DAYS = 30  # red: should be refreshed
 
@@ -140,6 +143,7 @@ class MainWindow(QMainWindow):
         self.upgrade_target: tuple[int, int] | None = None  # planned monitor resolution (session only)
         self.sim_config: dict | None = settings.sim_config  # components chosen on the Simulator tab
         self.sim_active = False  # never on at start - the real hardware is analysed by default
+        self.disk_scans = DiskScanController()  # results survive page rebuilds
 
         self.setWindowTitle(APP_NAME)
         self.setWindowIcon(icons.logo_icon())
@@ -209,14 +213,16 @@ class MainWindow(QMainWindow):
         self.nav_group = QButtonGroup(self)
         self.nav_group.setExclusive(True)
         self.nav_buttons: dict[str, QPushButton] = {}
+        self.group_labels: dict[str, QLabel] = {}
         for key, text_key in NAV_ITEMS:
-            if key == DETAIL_GROUP_START:
-                layout.addSpacing(16)  # breathing room above the "Components" group
-                self.group_label = label(tr("nav.group_details").upper(), "cardTitle")
-                self.group_label.setContentsMargins(16, 0, 0, 4)
-                layout.addWidget(self.group_label)
-            if key == DETAIL_GROUP_END:
-                layout.addSpacing(16)  # and below it
+            if key in NAV_GROUPS:
+                layout.addSpacing(16)  # breathing room above each group
+                group = label(tr(NAV_GROUPS[key]).upper(), "cardTitle")
+                group.setContentsMargins(16, 0, 0, 4)
+                layout.addWidget(group)
+                self.group_labels[key] = group
+            if key in NAV_SPACE_BEFORE:
+                layout.addSpacing(16)
             button = QPushButton(tr(text_key))
             button.setObjectName("nav")
             button.setCheckable(True)
@@ -265,7 +271,8 @@ class MainWindow(QMainWindow):
         for key, text_key in NAV_ITEMS:
             self.nav_buttons[key].setText(tr(text_key))
         self.rescan_btn.setText(tr("nav.rescan"))
-        self.group_label.setText(tr("nav.group_details").upper())
+        for key, group in self.group_labels.items():
+            group.setText(tr(NAV_GROUPS[key]).upper())
         self.build_title.setText(tr("db.building"))
         self._update_db_status()
         self.loading_text.setText(tr("loading.title"))
@@ -404,6 +411,7 @@ class MainWindow(QMainWindow):
             page.read_requested.connect(self.read_cpuz)
             page.update_requested.connect(lambda: self.update_cpuz())
         gpu_page = GpuPage(self.info, analysis, self.db)
+        disks_page = DiskAnalyzerPage(self.info, self.disk_scans)
         market_mismatch = self.db.origin == "web" and (currency == "PLN") != (self.db.data.get("market", "PL") == "PL")
         if self.sim_config is None:
             self.sim_config = simulation.default_config(self.info, self.db)
@@ -435,7 +443,7 @@ class MainWindow(QMainWindow):
 
         self.pages = {
             "overview": overview, "upgrade": upgrade, "simulator": simulator, "cpu": cpu_page, "board": board_page, "memory": memory_page,
-            "spd": spd_page, "gpu": gpu_page, "report": report, "settings": settings,
+            "spd": spd_page, "gpu": gpu_page, "disks": disks_page, "report": report, "settings": settings,
         }
         for page in self.pages.values():
             self.stack.addWidget(page)

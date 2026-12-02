@@ -13,6 +13,8 @@ def size(value_bytes: int) -> str:
     """Format bytes as GB / TB (decimal for disks feels natural to users)."""
     if value_bytes >= 1000 ** 4:
         return f"{value_bytes / 1000 ** 4:.1f} TB"
+    if value_bytes < 1000 ** 3:
+        return f"{value_bytes / 1000 ** 2:.0f} MB"
     return f"{value_bytes / 1000 ** 3:.0f} GB"
 
 
