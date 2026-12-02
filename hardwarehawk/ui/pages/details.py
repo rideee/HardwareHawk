@@ -20,7 +20,7 @@ from ...upgrade.advisor import Analysis
 from ...upgrade.database import HardwareDatabase
 from ...i18n import tr
 from .. import icons, theme
-from ..widgets import Card, Chip, KeyValueGrid, PerfBar, ResponsiveGrid, label
+from ..widgets import Card, Chip, KeyValueGrid, PerfBar, ResponsiveGrid, ViewportAware, label
 
 
 class DetailPage(QScrollArea):
@@ -113,7 +113,7 @@ class LadderCard(Card):
         self.body.addLayout(grid)
 
 
-class SpdGrid(QWidget):
+class SpdGrid(ViewportAware, QWidget):
     """SPD exception to the masonry layout: modules in slot order, an even number of columns
     (2 / 4 / 6 - whole channel pairs side by side) and all cards the same height, so modules
     can be compared line by line."""
@@ -139,7 +139,7 @@ class SpdGrid(QWidget):
         count = len(self.cards)
         if count <= 1:
             return 1
-        fit = max(1, (self.width() or 900) // self.min_width)
+        fit = max(1, self.available_width() // self.min_width)
         columns = min(count, fit, 6)
         return columns - columns % 2 if columns >= 2 else 1
 
@@ -157,7 +157,7 @@ class SpdGrid(QWidget):
         self._timer.start(0)
 
     def _equalize(self) -> None:
-        width = max(200, ((self.width() or 900) - self.spacing * (self._columns - 1)) // max(1, self._columns))
+        width = max(200, (self.available_width() - self.spacing * (self._columns - 1)) // max(1, self._columns))
         for card in self.cards:
             card.setMinimumHeight(0)
         heights = [card.heightForWidth(width) if card.hasHeightForWidth() else card.sizeHint().height() for card in self.cards]
@@ -167,10 +167,14 @@ class SpdGrid(QWidget):
 
     def showEvent(self, event) -> None:  # noqa: N802
         super().showEvent(event)
+        self._watch_viewport()
         self._relayout(force=True)
 
     def resizeEvent(self, event) -> None:  # noqa: N802
         super().resizeEvent(event)
+        self._on_viewport_resize()
+
+    def _on_viewport_resize(self) -> None:
         self._relayout()
         self._timer.start(60)
 

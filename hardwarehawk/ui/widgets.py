@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import QPointF, QRectF, QSize, Qt, QTimer, Signal
+from PySide6.QtCore import QEvent, QPointF, QRectF, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QBrush, QColor, QConicalGradient, QFont, QLinearGradient, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import (
+    QScrollArea,
     QFrame,
     QGraphicsDropShadowEffect,
     QGridLayout,
@@ -449,7 +450,42 @@ class Sparkline(QWidget):
         painter.drawPath(path)
 
 
-class ResponsiveGrid(QWidget):
+class ViewportAware:
+    """Mixin for grids inside a QScrollArea: lay out by the *visible* width.
+
+    With many columns the content's minimum width can exceed a shrunken window; the grid's own
+    width then never decreases and it would keep too many columns. Watching the scroll area's
+    viewport fixes that.
+    """
+
+    def _viewport(self):
+        widget = self.parentWidget()
+        while widget is not None:
+            if isinstance(widget, QScrollArea):
+                return widget.viewport()
+            widget = widget.parentWidget()
+        return None
+
+    def _watch_viewport(self) -> None:
+        viewport = self._viewport()
+        if viewport is not None and not getattr(self, "_watching", False):
+            viewport.installEventFilter(self)
+            self._watching = True
+
+    def available_width(self) -> int:
+        viewport = self._viewport()
+        if viewport is not None and viewport.width() > 0:
+            # Page margins around the grid: viewport width minus what surrounds the grid.
+            return max(200, viewport.width() - getattr(self, "side_margins", 64))
+        return self.width() or 900
+
+    def eventFilter(self, watched, event) -> bool:  # noqa: N802
+        if event.type() == QEvent.Type.Resize:
+            self._on_viewport_resize()
+        return False
+
+
+class ResponsiveGrid(ViewportAware, QWidget):
     """Masonry layout: as many columns as fit, every card goes to the currently shortest column.
 
     Columns are independent, so a short card is not followed by an empty gap the height of
@@ -477,16 +513,19 @@ class ResponsiveGrid(QWidget):
 
     def showEvent(self, event) -> None:  # noqa: N802
         super().showEvent(event)
+        self._watch_viewport()
         self._timer.start(0)  # real widths are known only once shown
 
     def resizeEvent(self, event) -> None:  # noqa: N802
         super().resizeEvent(event)
-        if abs(self.width() - self._layout_width) > 40:
+        self._on_viewport_resize()
+
+    def _on_viewport_resize(self) -> None:
+        if abs(self.available_width() - self._layout_width) > 40 or self._column_count() != len(self.columns):
             self._timer.start(60)
 
     def _column_count(self) -> int:
-        width = self.width() if self.width() > 0 else 900
-        return max(1, min(self.max_columns, width // self.min_width, len(self.items) or 1))
+        return max(1, min(self.max_columns, self.available_width() // self.min_width, len(self.items) or 1))
 
     def _relayout(self, force: bool = False) -> None:
         count = self._column_count()
@@ -504,7 +543,7 @@ class ResponsiveGrid(QWidget):
             column.setContentsMargins(0, 0, 0, 0)
             self.row.addLayout(column, 1)
             self.columns.append(column)
-        width = self.width() if self.width() > 0 else 900
+        width = self.available_width()
         column_width = max(200, (width - self.spacing * (count - 1)) // count)
         heights = [0] * count
         for widget in self.items:
@@ -514,7 +553,7 @@ class ResponsiveGrid(QWidget):
             heights[target] += (height if height > 0 else widget.sizeHint().height()) + self.spacing
         for column in self.columns:
             column.addStretch(1)
-        self._layout_width = self.width()
+        self._layout_width = self.available_width()
 
 
 def clear_layout(layout) -> None:
