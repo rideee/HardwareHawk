@@ -149,6 +149,10 @@ class MainWindow(QMainWindow):
         self.setWindowIcon(icons.logo_icon())
         self.resize(1440, 920)
         self.setMinimumSize(1020, 680)
+        # Reopen where the user left the window (Qt moves it back on screen if monitors changed).
+        geometry = settings.window_geometry
+        if geometry is not None:
+            self.restoreGeometry(geometry)
 
         root = QWidget()
         root.setObjectName("root")
@@ -173,6 +177,10 @@ class MainWindow(QMainWindow):
     def showEvent(self, event) -> None:  # noqa: N802
         super().showEvent(event)
         self._apply_dark_title_bar()
+
+    def closeEvent(self, event) -> None:  # noqa: N802 (Qt API)
+        self.settings.window_geometry = self.saveGeometry()
+        super().closeEvent(event)
 
     def _apply_dark_title_bar(self) -> None:
         """Ask DWM for a dark title bar matching the sidebar colour (Windows 10 20H1+ / 11)."""
@@ -619,6 +627,8 @@ class MainWindow(QMainWindow):
         from PySide6.QtWidgets import QApplication
 
         args = sys.argv[1:] if getattr(sys, "frozen", False) else sys.argv
+        self.settings.window_geometry = self.saveGeometry()  # quit() skips closeEvent
+        self.settings.sync()  # written before the new instance reads it
         if QProcess.startDetached(sys.executable, args):
             QApplication.quit()
 

@@ -1,6 +1,6 @@
 """Persistent user preferences backed by QSettings (Windows registry)."""
 
-from PySide6.QtCore import QSettings
+from PySide6.QtCore import QByteArray, QSettings
 
 from . import i18n
 
@@ -63,6 +63,20 @@ class AppSettings:
     @ui_scale.setter
     def ui_scale(self, value: int) -> None:
         self._store.setValue("ui_scale", int(value))
+
+    # -- main window --------------------------------------------------------
+    @property
+    def window_geometry(self) -> QByteArray | None:
+        """Size, position and maximized state of the main window (QWidget.saveGeometry)."""
+        value = self._store.value("window_geometry")
+        return value if isinstance(value, QByteArray) and not value.isEmpty() else None
+
+    @window_geometry.setter
+    def window_geometry(self, value: QByteArray) -> None:
+        self._store.setValue("window_geometry", value)
+
+    def sync(self) -> None:
+        self._store.sync()
 
     # -- CPU-Z --------------------------------------------------------------
     @property
