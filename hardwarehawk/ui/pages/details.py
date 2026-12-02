@@ -92,7 +92,8 @@ class LadderCard(Card):
                 tags.append(f"<span style='color:{theme.ACCENT_2}'>{tr('ladder.fits')}</span>")
             if r.new_platform:
                 tags.append(f"<span style='color:{theme.WARN}'>{tr('ladder.new_platform')}</span>")
-            grid.addWidget(label(name + ("<br>" + " · ".join(tags) if tags else ""), wrap=True), index, 0)
+            # Tags stay on the same line as the name, so every row has the same height.
+            grid.addWidget(label(name + ("&nbsp;&nbsp;<span style='font-size:11px'>" + " · ".join(tags) + "</span>" if tags else "")), index, 0)
             if memory:
                 grid.addWidget(label(f"{r.bandwidth:.1f} GB/s"), index, 1)
                 grid.addWidget(label(f"{r.latency:.1f} ns"), index, 2)
@@ -110,6 +111,68 @@ class LadderCard(Card):
             grid.addWidget(label(fmt.money(r.price, currency) if r.price else ("—" if r.current else tr("ladder.not_sold") if not r.available else "—"), "faint" if not r.price else "kvValue"), index, 4)
         grid.setColumnStretch(0, 1)
         self.body.addLayout(grid)
+
+
+class SpdGrid(QWidget):
+    """SPD exception to the masonry layout: modules in slot order, an even number of columns
+    (2 / 4 / 6 - whole channel pairs side by side) and all cards the same height, so modules
+    can be compared line by line."""
+
+    def __init__(self, min_column_width: int = 380, spacing: int = 18) -> None:
+        super().__init__()
+        self.cards: list[QWidget] = []
+        self.min_width = min_column_width
+        self.grid = QGridLayout(self)
+        self.grid.setContentsMargins(0, 0, 0, 0)
+        self.grid.setSpacing(spacing)
+        self.spacing = spacing
+        self._columns = 0
+        self._timer = QTimer(self)
+        self._timer.setSingleShot(True)
+        self._timer.timeout.connect(self._equalize)
+
+    def add(self, card: QWidget) -> None:
+        self.cards.append(card)
+        self._relayout(force=True)
+
+    def _column_count(self) -> int:
+        count = len(self.cards)
+        if count <= 1:
+            return 1
+        fit = max(1, (self.width() or 900) // self.min_width)
+        columns = min(count, fit, 6)
+        return columns - columns % 2 if columns >= 2 else 1
+
+    def _relayout(self, force: bool = False) -> None:
+        columns = self._column_count()
+        if columns == self._columns and not force:
+            return
+        self._columns = columns
+        for card in self.cards:
+            self.grid.removeWidget(card)
+        for position, card in enumerate(self.cards):
+            self.grid.addWidget(card, position // columns, position % columns)
+        for column in range(6):
+            self.grid.setColumnStretch(column, 1 if column < columns else 0)
+        self._timer.start(0)
+
+    def _equalize(self) -> None:
+        width = max(200, ((self.width() or 900) - self.spacing * (self._columns - 1)) // max(1, self._columns))
+        for card in self.cards:
+            card.setMinimumHeight(0)
+        heights = [card.heightForWidth(width) if card.hasHeightForWidth() else card.sizeHint().height() for card in self.cards]
+        tallest = max([h for h in heights if h > 0] or [0])
+        for card in self.cards:
+            card.setMinimumHeight(tallest)
+
+    def showEvent(self, event) -> None:  # noqa: N802
+        super().showEvent(event)
+        self._relayout(force=True)
+
+    def resizeEvent(self, event) -> None:  # noqa: N802
+        super().resizeEvent(event)
+        self._relayout()
+        self._timer.start(60)
 
 
 def _yes(value: bool) -> str:
@@ -414,13 +477,16 @@ class SpdPage(DetailPage):
     update_requested = Signal()
 
     def __init__(self, info: SystemInfo, cpuz_state: dict, hide_serials: bool) -> None:
-        super().__init__(tr("details.spd.title"), tr("details.spd.intro"), "spd", max_columns=2)
+        super().__init__(tr("details.spd.title"), tr("details.spd.intro"), "spd")
+        self.grid = SpdGrid()  # SPD is the exception: equal heights, whole channel pairs per row
         panel = CpuzPanel(cpuz_state)
         panel.read_requested.connect(self.read_requested.emit)
         panel.update_requested.connect(self.update_requested.emit)
         self.layout_.addWidget(panel)
 
         spd = (cpuz_state.get("reading") or {}).get("spd", [])
+        skip = {"Temperature Limit"}  # often garbage values, and it breaks the row alignment
+        field_order = list(dict.fromkeys(key for module in spd for key in module["fields"] if key not in skip))
         for index, module in enumerate(info.details.get("modules", [])):
             card = Card(tr("details.spd.slot", slot=module["slot"] or index + 1), "spd")
             if module.get("form_factor"):
@@ -444,7 +510,9 @@ class SpdPage(DetailPage):
             if exact:
                 card.body.addWidget(label(tr("details.from_cpuz").upper(), "cardTitle"))
                 exact_kv = KeyValueGrid()
-                for key, value in exact["fields"].items():
+                # Same fields in the same order on every card, so modules line up row by row.
+                for key in field_order:
+                    value = exact["fields"].get(key, "—")
                     if key.lower().startswith("serial") and hide_serials:
                         value = tr("common.hidden")
                     exact_kv.add(key, value)
@@ -456,6 +524,7 @@ class SpdPage(DetailPage):
                         name = tr("details.spd.jedec_max") if key == "JEDEC" else key
                         profiles.add(name, value, key.startswith(("XMP", "EXPO")), tr("tip.profiles"))
                     card.body.addWidget(profiles)
+            card.outer.addStretch(1)  # equal-height cards keep their content at the top
             self.grid.add(card)
         self.finish()
 

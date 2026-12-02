@@ -13,7 +13,7 @@ from ..hardware.models import SystemInfo
 from .advisor import Analysis, combine
 from .database import HardwareDatabase
 
-WEAKER, STRONGER = 3, 4
+WEAKER, STRONGER = 5, 5  # the user's part sits exactly in the middle
 
 
 @dataclass
@@ -37,8 +37,8 @@ def _price(entry: dict, currency: str) -> float | None:
     return float(value) if value and entry.get("available") else None
 
 
-STRONGER_STEPS = (1.05, 1.15, 1.30, 1.50)
-WEAKER_STEPS = (0.90, 0.75, 0.60)
+STRONGER_STEPS = (1.04, 1.10, 1.20, 1.35, 1.55)
+WEAKER_STEPS = (0.93, 0.83, 0.72, 0.60, 0.48)
 
 
 def _pick(candidates: list[LadderRow], target: float, used: set[str]) -> LadderRow | None:
