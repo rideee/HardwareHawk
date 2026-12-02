@@ -46,7 +46,7 @@ with an estimated FPS gain and an approximate price.
   [CPU-Z](https://www.cpuid.com/softwares/cpu-z.html) (free, by CPUID) with a UAC prompt. If CPU-Z is
   missing, HardwareHawk asks before downloading the official portable version, verifies its CPUID
   signature, and can update or remove it in Settings.
-- **Disk space analysis** (Tools): tick the drives, press *Analyse* and get per drive a chart by file type
+- **Disk usage** (Tools): tick the drives, press *Analyse* and get per drive a chart by file type
   (games, video, programs, AI models...), the biggest folders, places worth cleaning (Recycle Bin, Downloads,
   temp files, shader caches, hiberfil.sys) and the largest files with *Show in Explorer*. Runs only on demand
   and is read-only - nothing is ever deleted.
@@ -202,7 +202,7 @@ rozsądne pieniądze**, z szacowanym wzrostem FPS i orientacyjną ceną.
   [CPU-Z](https://www.cpuid.com/softwares/cpu-z.html) (darmowy, firmy CPUID) z oknem UAC. Jeśli CPU-Z nie ma,
   HardwareHawk pyta przed pobraniem oficjalnej wersji przenośnej, sprawdza jej podpis CPUID, a w Ustawieniach
   pozwala ją aktualizować lub usunąć.
-- **Analiza miejsca na dyskach** (Narzędzia): zaznaczasz dyski, klikasz *Analizuj* i dla każdego dysku dostajesz wykres
+- **Zajętość dysków** (Narzędzia): zaznaczasz dyski, klikasz *Analizuj* i dla każdego dysku dostajesz wykres
   według typów plików (gry, wideo, programy, modele AI...), największe foldery, miejsca warte posprzątania (Kosz,
   Pobrane, pliki tymczasowe, pamięć shaderów, hiberfil.sys) i największe pliki z przyciskiem *Pokaż w Eksploratorze*.
   Działa tylko na żądanie i wyłącznie odczytuje - niczego nie usuwa.

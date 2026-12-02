@@ -1,13 +1,16 @@
 # Builds a standalone Windows executable into dist\HardwareHawk\HardwareHawk.exe
-# Usage:  .\build.ps1   (run from the repository root with the virtualenv activated)
+# Usage:  .\build.ps1   (run from the repository root; uses .venv when present)
 $ErrorActionPreference = "Stop"
-python -m pip install -r requirements-dev.txt
-python -m PyInstaller --noconfirm --clean --windowed `
+$python = if (Test-Path ".venv\Scripts\python.exe") { ".venv\Scripts\python.exe" } else { "python" }
+& $python -m pip install -r requirements-dev.txt
+if ($LASTEXITCODE -ne 0) { throw "pip install failed" }
+& $python -m PyInstaller --noconfirm --clean --windowed `
     --name HardwareHawk `
     --icon assets\icon.ico `
     --add-data "hardwarehawk\locales;hardwarehawk\locales" `
     --add-data "hardwarehawk\data;hardwarehawk\data" `
     main.py
+if ($LASTEXITCODE -ne 0) { throw "PyInstaller failed" }
 
 # Trim Chromium payload that HardwareHawk never uses (DevTools, UI translations except EN/PL).
 $qt = "dist\HardwareHawk\_internal\PySide6"
